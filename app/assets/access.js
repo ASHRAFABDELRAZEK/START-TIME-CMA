@@ -8,13 +8,9 @@ ST.showGate=function(){
   var app=$('#app'),nav=$('.top-act');if(nav)$$hide(nav);
   var msg='';try{msg=sessionStorage.getItem('st-gate-msg')||'';sessionStorage.removeItem('st-gate-msg')}catch(e){}
   app.innerHTML='';var smg=document.querySelector('.brand-t small');if(smg)smg.textContent='ASHRAF FATHY';   // no course named before sign-in
-  /* the sign-in screen: a navy panel where a camera shutter opens onto the ST mark, and the code card beside it (under it on a phone) */
+  /* the sign-in screen: a panel with the clock logo, and the code card beside it (under it on a phone) */
   var wrap=el('div','gw'+(msg?' gw-still':'')),hero=el('div','gw-hero'),card=el('section','gate gw-card');
-  var blade='<polygon class="gw-bl" points="100,-4 204,52 112,118 58,96"/>',blades='';
-  for(var bi=0;bi<6;bi++)blades+='<g transform="rotate('+(bi*60)+' 100 100)" class="gw-b'+(bi%2)+'">'+blade+'</g>';
-  hero.innerHTML='<svg class="gw-lens" viewBox="-20 -20 240 240" aria-hidden="true"><defs><clipPath id="gwClip"><circle cx="100" cy="100" r="100"/></clipPath></defs>'+
-    '<g class="gw-ring"><circle cx="100" cy="100" r="114"/></g><circle class="gw-rim" cx="100" cy="100" r="106"/>'+
-    '<g clip-path="url(#gwClip)"><circle class="gw-glass" cx="100" cy="100" r="100"/><g class="gw-mark"><text x="100" y="123.4" text-anchor="middle">ST</text></g>'+blades+'</g></svg>'+
+  hero.innerHTML='<img class="gw-lens" src="icon-512.png?v=3" width="240" height="240" alt="">'+
     '<div class="gw-kick"><b>START TIME</b><span>ASHRAF FATHY</span></div><div class="gw-sub">Study platform</div>';
   wrap.appendChild(hero);wrap.appendChild(card);
   card.innerHTML='<div class="gate-logo">ST</div><div class="kick kick-2"><b>START TIME</b><span>ASHRAF FATHY</span></div><h1>Welcome</h1>'+

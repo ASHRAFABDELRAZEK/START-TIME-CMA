@@ -127,7 +127,8 @@ function printHead(part,sect,run){
   var cols={s:[],c:[],e:[]},put=function(y,h){if(h)cols[y.p].push(h)};
   var lg=get('h.logo');
   if(print(lg)){if(isImg(lg.t))put(lg,'<div class="sh-logo hf-logo hfz-'+lg.z+'"><img class="hf-img" src="'+esc(imgUrl(lg.t))+'" alt="" onerror="this.parentNode.className=\'sh-logo\';this.parentNode.textContent=\'ST\'"></div>');
-    else put(lg,'<div class="sh-logo hfz-'+lg.z+'">'+esc((lg.t||'ST').slice(0,4))+'</div>')}
+    else if(lg.t)put(lg,'<div class="sh-logo hfz-'+lg.z+'">'+esc(lg.t.slice(0,4))+'</div>')
+    else put(lg,'<div class="sh-logo lg-img hfz-'+lg.z+'"><img src="icon-192.png" alt="ST" onerror="this.parentNode.className=\'sh-logo\';this.parentNode.textContent=\'ST\'"></div>')}   // no logo set in the panel: the platform logo, not a text box
   var bl=[],sl=[];
   [['h.title','START TIME — CMA'],['h.academy','START TIME']].forEach(function(x){var y=get(x[0]);if(!print(y))return;var h=html(y,x[1]);if(y.p!=='s')put(y,h);else if(h)bl.push(h)});
   [['h.instructor','ASHRAF FATHY'],['h.partsec','CMA '+part+' · '+sect]].forEach(function(x){var y=get(x[0]);if(!print(y))return;var h=html(y,x[1]);if(y.p!=='s')put(y,h);else if(h)sl.push(h)});

@@ -1765,30 +1765,16 @@ a.hf-i{color:var(--navy);text-decoration:underline}
 /* ---------- sign-in screen: the shutter panel (access.js ST.showGate) ---------- */
 .gw{max-width:1040px;margin:5vh auto 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--sh)}
 .gw-hero{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:44px 28px;background:radial-gradient(circle at 50% 42%,#1c2f5a 0%,#0b1630 66%);color:#fff;text-align:center}
-.gw-lens{width:min(300px,70%);height:auto;overflow:visible}
-.gw-ring circle{fill:none;stroke:var(--gold);stroke-width:1.5;stroke-dasharray:2 6;opacity:.7}
-.gw-rim{fill:#0f1a33;stroke:var(--gold);stroke-width:2}
-.gw-glass{fill:#16284f}
-.gw-mark rect{fill:var(--navy);stroke:var(--gold);stroke-width:1.5}
-.gw-mark text{fill:var(--gold);font:800 64px var(--f)}
-.gw-bl{stroke:var(--gold);stroke-opacity:.35;stroke-width:.8}
-.gw-b0 .gw-bl{fill:#252e42}.gw-b1 .gw-bl{fill:#323c53}
+.gw-lens{width:min(300px,70%);height:auto;aspect-ratio:1;border-radius:50%;display:block}
 .gw-kick{display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--gold);font-weight:700}.gw-kick b{font-size:18px;letter-spacing:.3em;margin-inline-end:-.3em;opacity:0;animation:gwIn .6s .35s ease forwards}.gw-kick span{font-size:12px;letter-spacing:.38em;margin-inline-end:-.38em;opacity:0;animation:gwIn .6s .65s ease forwards}@keyframes gwIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .gate .kick-2{display:flex;flex-direction:column;gap:2px;text-transform:none}.gate .kick-2 b{font-size:14px;letter-spacing:.2em}.gate .kick-2 span{font-size:11px;letter-spacing:.28em;opacity:.85}
 .gw-sub{font-size:26px;font-weight:700;color:#fff}
 .gw .gw-card{margin:0;max-width:none;border:0;border-radius:0;box-shadow:none;align-self:center;padding:36px 34px}
 .gw .gw-card .gate-logo,.gw .gw-card>.kick{display:none}
-.gw-bl,.gw-ring,.gw-mark{transform-box:view-box}
-.gw-bl{transform-origin:100px 0;transform:rotate(132deg)}
-.gw-ring{transform-origin:100px 100px}.gw-mark{transform-origin:100px 100px}
 @media (prefers-reduced-motion:no-preference){
-  .gw:not(.gw-still) .gw-bl{animation:gwOpen 1.5s .5s cubic-bezier(.65,0,.25,1) both}
-  .gw:not(.gw-still) .gw-ring{animation:gwSpin 1.5s .5s cubic-bezier(.65,0,.25,1) both}
-  .gw:not(.gw-still) .gw-mark{animation:gwMark .8s 1.3s ease-out both}
+  .gw:not(.gw-still) .gw-lens{animation:gwMark .8s .4s ease-out both}
   .gw:not(.gw-still) .gw-card{animation:gwCard .7s 1.6s ease-out both}
 }
-@keyframes gwOpen{from{transform:rotate(62deg)}to{transform:rotate(132deg)}}
-@keyframes gwSpin{from{transform:rotate(-40deg)}to{transform:rotate(0)}}
 @keyframes gwMark{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
 @keyframes gwCard{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media (max-width:760px){
@@ -1799,11 +1785,9 @@ a.hf-i{color:var(--navy);text-decoration:underline}
   .gw .gw-card{padding:22px 18px}
 }
 
-/* checking the code: the shutter closes and the ring turns until the answer comes */
-.gw.gw-busy .gw-bl{animation:gwClose .6s cubic-bezier(.65,0,.25,1) both}
-.gw.gw-busy .gw-ring{animation:gwLoop 2.4s linear infinite}
-@keyframes gwClose{from{transform:rotate(132deg)}to{transform:rotate(62deg)}}
-@keyframes gwLoop{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+/* checking the code: the logo pulses until the answer comes */
+.gw.gw-busy .gw-lens{animation:gwPulse 1.8s ease-in-out infinite}
+@keyframes gwPulse{50%{transform:scale(.95);opacity:.8}}
 
 /* Study / Practice: the two doors of a course (22 Nov 2026) */
 #nMode{align-self:center;margin-inline-end:6px}#nMode[hidden]{display:none}
