@@ -64,6 +64,9 @@ function partName(c,n){var l=(c&&c.partNames&&c.partNames.length?c.partNames:PAR
   return l[n-1]||''}
 function myCourse(){return courses().filter(function(c){return String(c.code||'').toUpperCase()===here_()})[0]||null}
 function partNo(){var m=String(PART).match(/\d+/);return m?+m[0]:1}
+/* CMA Part 1 and Part 2 are sibling sites (/app/ and /app2/); each Courses page links to the other part. Other parts stay Coming soon. */
+var PART_SITES={CMA:{1:'../app/',2:'../app2/'}};
+function partUrl(c,n){var m=PART_SITES[String((c&&c.code)||'').toUpperCase()];return m&&m[n]&&!/^(localhost|127\.)/.test(location.hostname)?m[n]:''}
 /* a cell the owner left empty, or still holding a placeholder like [PRICE], is not shown */
 function val(v){v=String(v==null?'':v).trim();return /^\[.*\]$/.test(v)||/^\[|\]$/.test(v)?'':v}
 function contact(){var s=ST.session()||{},c=s.contact&&typeof s.contact==='object'?s.contact:{},o={wa:c.wa||'',mail:c.mail||'',page:c.page||'',shareUrl:c.shareUrl||'',shareMsg:c.shareMsg||''};
@@ -195,7 +198,9 @@ function coursesPage(){
       body='<div class="pf-parts"><article class="pf-part on"><div class="pf-row pf-sb"><span class="pf-k">'+esc(PART.toUpperCase())+'</span><span class="pf-tag sm">ACTIVE</span></div><b>'+esc(partName(c,partNo())||c.code+' '+PART)+'</b>'+
         '<div class="pf-dim">'+esc(si.label)+(h.section?' · now in '+esc(h.section)+(h.title?': '+esc(h.title):''):'')+'</div><div class="pf-bar"><i style="width:'+h.sum.mastery+'%"></i></div><div class="pf-row pf-sb pf-dim"><span>'+h.sum.mastery+'% mastery</span>'+(st&&(ST.session()||{}).expires?'<span>Ends '+esc(longDate((ST.session()||{}).expires))+'</span>':'')+'</div>'+
         '<a class="btn pri" href="#/">Open course</a></article>';
-      for(var p=1;p<=(c.parts||1);p++){if(p===partNo())continue;body+='<article class="pf-part"><div class="pf-row pf-sb"><span class="pf-k">PART '+p+'</span><span class="pf-tag off sm">COMING SOON</span></div><b>'+esc(partName(c,p)||c.code+' Part '+p)+'</b><div class="pf-dim">Opens when its lessons are ready.</div></article>'}
+      for(var p=1;p<=(c.parts||1);p++){if(p===partNo())continue;var pu=partUrl(c,p);
+        body+=pu?'<article class="pf-part on"><div class="pf-row pf-sb"><span class="pf-k">PART '+p+'</span><span class="pf-tag sm">ACTIVE</span></div><b>'+esc(partName(c,p)||c.code+' Part '+p)+'</b><div class="pf-dim">Its own lessons, on its own page.</div><a class="btn pri" href="'+esc(pu)+'">Open course</a></article>'
+        :'<article class="pf-part"><div class="pf-row pf-sb"><span class="pf-k">PART '+p+'</span><span class="pf-tag off sm">COMING SOON</span></div><b>'+esc(partName(c,p)||c.code+' Part '+p)+'</b><div class="pf-dim">Opens when its lessons are ready.</div></article>'}
       body+='</div>'}
     else if(c.status==='active'&&pf('pf.join'))body='<p class="pf-dim">'+priceLine(c)+'</p><div class="pf-row"><a class="btn" href="'+esc(joinLink(c))+'" target="_blank" rel="noopener">Request to join</a></div>';
     else body='<p class="pf-dim">'+(priceLine(c)||'Opens when its lessons are ready.')+'</p>'+(hasWa()?'<div class="pf-row"><a class="btn ghost" href="'+esc(waLink(contact().wa,'Hello START TIME, please tell me when the '+c.code+' course opens.'+sig()))+'" target="_blank" rel="noopener">Notify me</a></div>':'');
