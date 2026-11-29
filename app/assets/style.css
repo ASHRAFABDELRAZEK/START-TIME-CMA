@@ -559,6 +559,7 @@ ol.pq,ul.pq{line-height:1.8}
 .sh-body .rv{border:.3mm dashed var(--line2);border-radius:2mm;padding:2mm 3mm;margin:2mm 0}
 .sh-body .rv-s{font-weight:700;color:var(--teal);margin-bottom:1mm}
 .sh-body .fsx td{padding:.6mm 2mm}
+.sh-body .fsp h4{padding:1.4mm 2.5mm;font-size:9.5pt}.sh-body .fsp h4 small{font-size:8pt}.sh-body .fsp table{font-size:9.5pt;line-height:1.25}.sh-body .fsp td{padding:.7mm 2mm}.sh-body .fsp td.d{font-size:8.5pt}.sh-body .fsp tr.h td{font-size:9pt}.sh-body .fsp tr.ind td:first-child{padding-inline-start:4mm}
 .sh-body .je{font-size:9.5pt}
 .sh-body ol.pq,.sh-body ul.pq{line-height:1.6}
 .sh-body .blank{min-width:32mm}
@@ -596,6 +597,8 @@ ol.pq,ul.pq{line-height:1.8}
 .cv-foot{flex:none;display:flex;gap:4mm;align-items:center;padding:3mm 14mm 6mm;font-size:9pt;color:var(--muted);border-top:.3mm solid var(--line2)}
 /* the layout on screen prints (the page asks the print window for A4 in that layout — see setPage) */
 @media print{html.printing.pr-p .sheets.p,html.printing.pr-l .sheets.l{display:block!important}}
+/* the on-screen preview: the app's top bar (Study / Practice, home…) scrolls away with the page instead of floating over the sheets and cutting their logo line; it is never printed */
+html.printing #top{position:static}
 /* a printer that ignores the A4 request and uses Letter (279.4 × 215.9 mm, e.g. "Microsoft Print to PDF" set to Letter): shrink each A4 page to fit, so nothing spills onto an extra sheet */
 @media print and (orientation:portrait) and (max-height:290mm){html.printing .sheet{zoom:.94;margin:0 auto}}
 @media print and (orientation:landscape) and (max-width:290mm){html.printing .sheet{zoom:.94;margin:0 auto}}
@@ -1345,6 +1348,10 @@ table.t.gl td:last-child{color:var(--ink2);font-size:.93em}
 .trs-t-on .trs-rb{ruby-position:under}
 .trs-t-on .trs-rb>rt{display:ruby-text;font:600 .62em/1.2 'IBM Plex Sans Arabic',var(--f);color:var(--teal);padding-top:2px}
 .trs-t-on .trs-rb{background:var(--soft-teal);border-radius:4px}
+/* the hard words (Translate → Key terms + hard words): quieter than the key terms, shown only at that level */
+.trs-t-on .trs-rb.trs-hw{background:transparent;border-bottom:1px dotted var(--muted,#6b7280)}
+.trs-t-on .trs-rb.trs-hw>rt{display:none}
+.trs-h-on .trs-rb.trs-hw>rt{display:ruby-text;color:var(--muted,#6b7280);font-weight:500}
 .trs-note{margin:0 0 8px;font-size:.9em;color:var(--muted,#667)}
 .ui-t{font:700 19px/1 var(--f)}
 body.trs-off .trs-sl{display:none}
@@ -1646,8 +1653,9 @@ table.gl-print td.gl-pt{font-size:.85em;color:var(--muted);white-space:normal}
 table.gl-print .gl-pw{font-size:.9em;color:var(--muted);margin-top:2px}
 table.gl-print{table-layout:fixed;width:100%}
 table.t.gl.gl-print td:first-child{white-space:normal;overflow-wrap:anywhere}   /* beats table.t.gl td:first-child (nowrap): a long term wraps instead of running over the Arabic column */
-table.gl-print th:nth-child(1){width:28%}table.gl-print th:nth-child(2){width:24%}
-table.gl-print.gl-m th:nth-child(1){width:24%}table.gl-print.gl-m th:nth-child(2){width:20%}table.gl-print.gl-m th:nth-child(4){width:20%}
+/* printed glossary: the meaning column gets the room (29 Nov 2026 - it had 36% and each entry ran to 5-6 lines while the Term column stood half empty; 326 terms took 33 pages) */
+table.gl-print th:nth-child(1){width:22%}table.gl-print th:nth-child(2){width:20%}
+table.gl-print.gl-m th:nth-child(1){width:19%}table.gl-print.gl-m th:nth-child(2){width:17%}table.gl-print.gl-m th:nth-child(4){width:17%}
 .gp-r[hidden],.gp-g[hidden]{display:none}
 
 /* ---------- Your screen (ui.js): the slide's tool row, the ⋯ menu, focus mode, the staff chip ---------- */
@@ -1836,3 +1844,18 @@ body:has(.gw){background:#F8F7F3}
 .gw .gate .inp:focus{border-color:#112240;box-shadow:0 0 0 3px rgba(179,138,58,.25);outline:0}
 @media (max-width:760px){.gw-hero{padding:22px 20px;gap:8px}.gw-lens{width:96px}}
 .gw .gate .g-join{margin-top:10px}.gw .gate .g-join a{color:#112240;font-weight:600;text-decoration:underline;text-decoration-color:#B38A3A;text-underline-offset:4px}
+/* ---------- exams (assets/exam.js): mock-exam models and teacher exams ---------- */
+.ex-models{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px}
+.ex-model{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.ex-model h3{margin:0 0 6px;font-size:16px}.ex-model .btn{margin-top:8px}
+.ex-last b.ok{color:var(--teal)}.ex-last b.mid{color:#B7791F}.ex-last b.low{color:#C0392B}
+.ex-teacher{border-color:color-mix(in srgb,var(--navy) 35%,transparent)}
+.ex-gl,.ex-tl{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 8px}
+.ex-t td,.ex-t th{vertical-align:top}.ex-act{white-space:nowrap}
+.chip.g{background:color-mix(in srgb,var(--teal) 18%,transparent);color:var(--teal)}
+
+/* a list branch that continues on the next page shows no second bullet (29 Nov 2026) */
+.sheet li.cont-part{list-style:none}
+/* the approved round logo (icon-192.png: gold ring, dotted circle, ST centred) replaces the old square ST mark on printed pages and the cover (29 Nov 2026) */
+.sh-logo.lg-img,.cv-logo.lg-img{background:none;border-radius:50%;padding:0;overflow:hidden}
+.lg-img img{display:block;width:100%;height:100%;object-fit:contain}

@@ -466,8 +466,11 @@ function setPick(tids,n,weak){var B=setPool(tids).B,out=[],more=true;
   if(weak)L.sort(function(a,b){return setRank(a[0])-setRank(b[0])});   // a last, partial round goes to the weakest LOS
   while(out.length<n&&more){more=false;L.forEach(function(a){if(out.length<n&&a.length){out.push(a.shift());more=true}})}
   return shuffle(out)}
-function setRun(a,ex,sc){if(!a.length)return;var T=0;a.forEach(function(r){var p=r.split('/'),t=ST.byId[p[0]],s=t&&t.slides[+p[1]-1];T+=s?budget(s):108});
+function setRun(a,ex,sc,T0){if(!a.length)return;var T=0;a.forEach(function(r){var p=r.split('/'),t=ST.byId[p[0]],s=t&&t.slides[+p[1]-1];T+=s?budget(s):108});
+  if(T0>0)T=T0;   // a fixed clock (a mock exam, a teacher exam) instead of the sum of the question budgets
   var now=Date.now();revSet({l:'c',a:a,s:now,t0:now,T:T,ex:ex?1:0,f:[],sc:sc||''});location.hash='#/t/'+a[0]}
+ST.setRun=setRun;ST.setPick=setPick;ST.setTopics=setTopics;ST.revGet=function(){return revGet()};ST.hms=hms;
+ST.setHistory=function(){var H=[];try{H=JSON.parse(localStorage.getItem(SHK)||'[]')||[]}catch(e){}return Array.isArray(H)?H:[]};
 function setStart(o){var a=setPick(o.t,o.n,o.w);
   if(o.o)a.sort(function(x,y){return ST.topics.indexOf(x.t)-ST.topics.indexOf(y.t)||x.i-y.i});   // in lesson order: topic by topic, as written
   setRun(a.map(function(x){return x.t.id+'/'+(x.i+1)}),o.ex,o.sc)}
@@ -484,6 +487,7 @@ function setFinish(rv,up){clearInterval(SETT);SETT=null;var now=Date.now(),st=rv
   var used=Math.round((rv.ex?Math.min(rv.T*1000,now-rv.t0):now-rv.t0)/1000);
   try{sessionStorage.setItem(SRK,JSON.stringify({a:rv.a,st:st,s:rv.s,e:now,ex:rv.ex,T:rv.T,used:used,up:up?1:0,sc:rv.sc||''}))}catch(e){}
   try{var H=JSON.parse(localStorage.getItem(SHK)||'[]');if(!Array.isArray(H))H=[];H.unshift({d:now,ex:rv.ex,n:rv.a.length,ok:ok,sc:rv.sc||''});localStorage.setItem(SHK,JSON.stringify(H.slice(0,12)))}catch(e){}
+  if(rv.sc&&/^exam:/.test(rv.sc)&&ST.examDone){try{ST.examDone(rv,st,used)}catch(e){console.error('exam submit',e)}}   // a teacher exam: the answers go to the sheet (assets/exam.js)
   revSet(null);if(location.hash==='#/set-result')route();else location.hash='#/set-result'}
 function setEnd(rv){var un=rv.a.filter(function(r){return setSt(rv,r)<0}).length,fl=(rv.f||[]).length;
   if(!un&&!fl){setFinish(rv,false);return}
@@ -560,6 +564,7 @@ function setPage(){var app=$('#app');app.innerHTML='';modeBar();if(modeGet()==='
   var hero=el('section','hero','<div><div class="kick">Question bank · '+esc(CFG.section||'')+'</div><h1>Question bank</h1>'+
     '<p>Build a set from one topic, several topics or the whole section, in lesson order or at random. The questions are spread across the LOS of what you pick — the way the exam spreads them. Below, every topic has its own section with its case.</p></div>');
   app.appendChild(hero);
+  (ST.setExtra||[]).forEach(function(f){try{var n=f(app);if(n)app.appendChild(n)}catch(e){console.error(e)}});   // cards added by other scripts: mock exams, teacher exams (assets/exam.js)
   if(Object.keys(P.q).length){var mr=el('div','row','<a class="btn" href="#/mistakes">Readiness &amp; mistakes'+(mistakes().length?' <span class="chip r" title="Mistakes to fix">'+mistakes().length+'</span>':'')+(dueList().length?' <span class="chip t" title="Due for review">↻ '+dueList().length+'</span>':'')+'</a>');hero.firstChild.appendChild(mr)}
   if(run){var an=run.a.filter(function(r){return setSt(run,r)>=0}).length,rb=el('div','fb set-run','<b>'+(run.ex?'An exam set':'A practice set')+' is running</b> · '+an+' of '+run.a.length+' answered. ');
     var rg=el('button','btn sm pri','Return to it');rg.onclick=function(){var v=revGet();if(!v)return;var j=0;v.a.some(function(r,x){if(setSt(v,r)<0){j=x;return true}return false});setGo(j)};
@@ -839,7 +844,8 @@ function bankCard(t){var n=bankQs(t).length,c=el('p','bank-l','That is the end o
 ST.bankCard=bankCard;
 function deck(tid,idx){
   var t=ST.byId[tid];if(!t||t.soon){location.hash='#/';return}
-  var lk=ST.lock(t);if(lk){var ap=$('#app');ap.innerHTML='';ap.appendChild(el('section','gate lk-p','<div class="gate-logo">'+LOCK+'</div><h1>'+esc(t.n)+'</h1><p>'+(lk.on?'This topic opens for your group on <b>'+esc(lk.on)+'</b>.':'This topic is not open for you yet.')+'</p><p class="note">Your instructor opens each topic when its lecture comes.</p><a class="btn pri" href="#/">Back to the topics</a>'));stopDwell();return}
+  var lk=ST.lock(t),rvx=revGet();if(lk&&rvx&&rvx.sc&&/^exam:/.test(rvx.sc)&&rvx.a.indexOf(tid+'/'+(idx+1))>=0)lk=null;   // a teacher exam may hold questions of a topic not opened to the group yet (a surprise test)
+  if(lk){var ap=$('#app');ap.innerHTML='';ap.appendChild(el('section','gate lk-p','<div class="gate-logo">'+LOCK+'</div><h1>'+esc(t.n)+'</h1><p>'+(lk.on?'This topic opens for your group on <b>'+esc(lk.on)+'</b>.':'This topic is not open for you yet.')+'</p><p class="note">Your instructor opens each topic when its lecture comes.</p><a class="btn pri" href="#/">Back to the topics</a>'));stopDwell();return}
   var n=t.slides.length;idx=Math.max(0,Math.min(n-1,idx));cur={t:t,i:idx};var nL=t.nL||n,inB=idx>=nL;
   var s=t.slides[idx],k=slideKey(t,idx);SEEN[k]=1;P.last=t.id+'/'+(idx+1);P.lt=Date.now();save();
   var app=$('#app');app.innerHTML='';
@@ -1347,7 +1353,7 @@ function help(){
   '<p><b>Slide view</b> (Settings): portrait for reading, or — for presenting — one screen or in parts with large text, as your role allows. <b>Portrait or landscape</b> (the screen icon in the slide\'s tools, or under ⋯): portrait is for reading — the text, then its picture. Landscape is for presenting — one screen, the text beside its picture, sized to fit. Full screen opens in landscape.</p>'+
   '<p><b>Readiness &amp; mistakes</b> (in Practice): your exam readiness (knowledge, memory and pace), questions due for <b>spaced review</b>, every practice question whose latest answer was wrong with its likely cause, your pace against the exam, and how sure you were. Before answering a practice question you can tap <b>Sure</b>, <b>Not sure</b> or <b>Guessing</b>.</p>'+
   '<p><b>Study and Practice</b>: the lessons and the question bank are two separate doors. Choose one when you open the course, and switch from the top bar at any time.</p><p><b>Question bank</b> (Practice): every topic has its own section there — practice all its questions, by LOS, as a timed set, or its case on its own. At the top you can build a set: pick the whole section or some topics and how many questions — they are spread across the LOS the way the exam spreads them. <b>Practice</b> shows the answer after each question; <b>Exam</b> runs one clock at exam pace and shows the answers, a score by LOS and every explanation at the end.</p>'+
-  '<p><b>Print / PDF</b> (printer icon in a topic): the whole topic as a handout — clean white or screen colors — with an answer key at the end. <b>Excel</b> (table icon): download the tables on the slide, or every table in the topic from the handout page.</p>'+
+  '<p><b>Print / PDF</b> (printer icon in a topic): the whole topic as a handout — clean white or screen colors — with an answer key at the end. <b>Export tables</b> (table icon): download the tables on the slide as Excel or as an interactive HTML page, or every table in the topic from the handout page.</p>'+
   '<p>Progress measures <b>mastery</b>: slides read for at least '+readTxt()+' and practice answered correctly. The <b>LOS map</b> shows which LOS you have mastered.'+(ST.sync&&ST.sync.enabled()?' Sign in with your student code to use the same progress on every device.':'')+'</p>'+
   
   '<p><b>Settings</b> (gear icon): light or dark theme, background color, reading time, and the optional <b>focus tools</b> (Pomodoro timer, background sound, daily goal) and <b>exam tools</b> (basic calculator, present and future value tables). The calculator and table buttons also appear in the slide\'s tools on slides that need them.</p><p><b>Your screen</b> (Settings, or ⋯ on a slide): the tools at the top right of each slide — Listen, ع, calculator and the rest — sit on the slide, under ⋯, or are hidden, as you choose. <b>Focus mode</b> hides the top bar so only the slide stays.</p>'+

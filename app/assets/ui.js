@@ -22,11 +22,11 @@ var IC={
 /* [id, label, hint, icon]. 'translate' shows a T (owner 26 Oct 2026); what it does is chosen in Settings → Translate. */
 var TOOLS=[
  ['listen','Listen','Reads the slide aloud. The play controls show only while it reads (K)',IC.listen],
- ['translate','Translate (T)','Whole slide or key terms only: choose in Settings',null],
+ ['translate','Translate (T)','Key terms, key terms + hard words, or the whole slide: choose in Settings',null],
  ['calc','Calculator','Only on slides with numbers',IC.calc],
  ['tables','PV / FV tables','Only on present / future value slides',IC.tables],
  ['outline','Slide list','Go to any slide (G)',ICON.list],
- ['excel','Tables to Excel','The tables on this slide',IC.excel],
+ ['excel','Export tables','The tables on this slide — Excel or HTML',IC.excel],
  ['print','Print / PDF','A handout of the topic',IC.print],
  ['full','Full screen','Or press F',ICON.full],
  ['view','Portrait / landscape','For presenting on a wide screen (L)',ICON.land],

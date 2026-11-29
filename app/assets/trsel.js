@@ -13,8 +13,9 @@ function perm(k){try{return !!(ST.canStaff&&ST.canStaff(k))||!!(ST.can&&ST.can(k
 function inBank(){var h=location.hash||'';if(/^#\/(bank|practice|mistakes|set-result)(\/|$)/.test(h))return true;return /^#\/t\//.test(h)&&!!ST.inBank}
 function allowedSel(){return perm(inBank()?'langBank':'language')}       // selected text, here on this page or slide
 function allowedAll(){return perm(inBank()?'langQ':'langSlide')}          // the whole slide / question
-/* the T button's two choices, each its own permission on the Roles sheet */
-function okMode(m){return m==='all'?allowedAll():m==='terms'?perm('langTerms'):false}
+/* the T button's three choices (owner 24 Nov 2026): "all" and "terms" each have their own permission on the Roles sheet;
+   "termsx" (key terms + hard words) goes with the key-terms permission — the hard words are ordinary English, not content. */
+function okMode(m){return m==='all'?allowedAll():(m==='terms'||m==='termsx')?perm('langTerms'):false}
 function allowedT(){return okMode('all')||okMode('terms')}
 function allowedAny(){return perm('language')||perm('langBank')||perm('langSlide')||perm('langQ')||perm('langTerms')}
 function isOnK(k){var v='1';try{v=localStorage.getItem(k)||'1'}catch(e){}return v==='1'}   // on where the role allows it, until the person turns it off
@@ -129,11 +130,21 @@ function boot(){document.body.classList.toggle('trs-off',!isOn())}
 window.addEventListener('hashchange',function(){if(document.body)boot()});
 if(document.body)boot();else document.addEventListener('DOMContentLoaded',boot);
 
-/* the T button on each slide. What it does is chosen in Settings (owner 26 Oct 2026):
-   "all" = the whole slide in Arabic under the title (the default); "terms" = only the key terms: each glossary term in the slide gets its Arabic right under it. English stays the base in all three. */
-var KEYM='st-trs-mode',MODES=[['all','Whole slide','the Arabic of the whole slide, under the title'],['terms','Key terms only','the Arabic under each key term in the text']];
-function mode(){var v='all';try{v=localStorage.getItem(KEYM)||'all'}catch(e){}if(okMode(v))return v;return ['all','terms'].filter(okMode)[0]||'all'}   // a choice the role no longer has falls to the first one it has
+/* the T button on each slide. What it does is chosen in Settings — three levels (owner 26 Oct, 24 Nov 2026):
+   "terms" = only the key terms: each glossary term in the slide gets its Arabic right under it (the default for a new student);
+   "termsx" = the key terms and, in a quieter colour, the hard ordinary English words (assets/hardwords.js);
+   "all" = the whole slide in Arabic under the title. English stays the base in all three. */
+var KEYM='st-trs-mode',DEF='terms',MODES=[['terms','Key terms only','the Arabic under each key term in the text'],['termsx','Key terms + hard words','the key terms, and the hard English words too'],['all','Whole slide','the Arabic of the whole slide, under the title']];
+function mode(){var v=DEF;try{v=localStorage.getItem(KEYM)||DEF}catch(e){}if(okMode(v))return v;return ['terms','termsx','all'].filter(okMode)[0]||'all'}   // a choice the role no longer has falls to the first one it has
 function setMode(v){try{localStorage.setItem(KEYM,v)}catch(e){}}
+/* the hard words: loaded once, only when a student picks that level; a word matches with -s, -es, -ed, -d, -ing, -ly, -ies after it */
+var HWP=null;
+function hwLoad(){if(HWP)return HWP;if(ST.hardWords)return (HWP=Promise.resolve(ST.hardWords));
+  HWP=new Promise(function(ok){var s=document.createElement('script');s.src='assets/hardwords.js?v=1';s.onload=function(){ok(ST.hardWords||{})};s.onerror=function(){ok({})};document.head.appendChild(s)});return HWP}
+function hwRe(){var d=ST.hardWords||{},list=Object.keys(d).filter(function(k){return k.length>2&&d[k]});if(!list.length)return null;
+  list.sort(function(a,b){return b.length-a.length});
+  var re=new RegExp('\\b('+list.map(function(t){return t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+')}).join('|')+')(?:ies|es|s|ed|d|ing|ly)?(?![A-Za-z])','gi');
+  var m={};list.forEach(function(k){m[k]=d[k]});return {re:re,m:m,cls:'trs-hw'}}
 /* key terms: every glossary term of the open topics with its Arabic, longest first, in one pattern */
 var TR=null;
 function termRe(){var m={},list=[];
@@ -149,7 +160,7 @@ function wrapTerms(root,t){var w=document.createTreeWalker(root,NodeFilter.SHOW_
   ns.forEach(function(n){var v=n.nodeValue,m,i=0,f=null;t.re.lastIndex=0;
     while((m=t.re.exec(v))){var a=arOf(t,m[1]);if(!a)continue;f=f||document.createDocumentFragment();
       if(m.index>i)f.appendChild(document.createTextNode(v.slice(i,m.index)));
-      var rb=document.createElement('ruby');rb.className='trs-rb';rb.appendChild(document.createTextNode(m[0]));
+      var rb=document.createElement('ruby');rb.className='trs-rb'+(t.cls?' '+t.cls:'');rb.appendChild(document.createTextNode(m[0]));
       var rt=document.createElement('rt');rt.lang='ar';rt.dir='rtl';rt.textContent=a;rb.appendChild(rt);f.appendChild(rb);i=m.index+m[0].length;c++}
     if(f){if(i<v.length)f.appendChild(document.createTextNode(v.slice(i)));n.parentNode.replaceChild(f,n)}});
   return c}
@@ -168,14 +179,19 @@ ST.deckSlide=function(sec,body0,t,s){if(prevSlide)prevSlide.apply(this,arguments
     panel.innerHTML=WAIT;b.insertAdjacentElement('afterend',panel);open1(true);
     var ps=parts(text);
     translate(ps,where,'all').then(function(r){render(panel,{r:r,ps:ps,text:text,where:where})},function(){render(panel,{r:null,ps:ps,text:text,where:where})})};
-  var doTerms=function(){if(sec.classList.contains('trs-t-on')){sec.classList.remove('trs-t-on');open1(false);return}
+  /* key terms (and, at the "termsx" level, the hard words after them: a word inside a key term is never marked twice, ruby is skipped) */
+  var doTerms=function(hard){var same=sec.classList.contains('trs-t-on')&&sec.classList.contains('trs-h-on')===!!hard;
+    if(same){sec.classList.remove('trs-t-on');sec.classList.remove('trs-h-on');open1(false);return}
     var go=function(){if(!sec.__trT){var tr=termRe();if(!tr){note('ترجمة المصطلحات مش جاهزة دلوقتي. جرّب تاني بعد شوية.');return}sec.__trT=wrapTerms(sb(),tr)+1}
-      if(sec.__trT===1)note('مفيش مصطلحات من الجلوسري في الشريحة دي.');sec.classList.add('trs-t-on');open1(true)};
-    if(ST.glLoad&&!sec.__trT){b.disabled=true;Promise.resolve(ST.glLoad()).then(function(){b.disabled=false;go()},function(){b.disabled=false;go()})}else go()};
+      if(hard&&!sec.__trH){var hr=hwRe();sec.__trH=hr?wrapTerms(sb(),hr)+1:1}
+      if(sec.__trT===1&&(!hard||sec.__trH===1))note(hard?'مفيش مصطلحات ولا كلمات صعبة في الشريحة دي.':'مفيش مصطلحات من الجلوسري في الشريحة دي.');
+      sec.classList.add('trs-t-on');sec.classList.toggle('trs-h-on',!!hard);open1(true)};
+    var need=[];if(ST.glLoad&&!sec.__trT)need.push(Promise.resolve(ST.glLoad()));if(hard&&!sec.__trH)need.push(hwLoad());
+    if(need.length){b.disabled=true;Promise.all(need).then(function(){b.disabled=false;go()},function(){b.disabled=false;go()})}else go()};
   b.onclick=function(){var m=mode();
     if(m!=='all'&&panel&&!panel.hidden){panel.hidden=true}
-    if(m!=='terms')sec.classList.remove('trs-t-on');
-    (m==='terms'?doTerms:doAll)()};
+    if(m==='all'){sec.classList.remove('trs-t-on');sec.classList.remove('trs-h-on');doAll()}
+    else doTerms(m==='termsx')};
   var h2=sec.querySelector('h2');if(h2&&h2.parentNode===sec)h2.insertAdjacentElement('afterend',b);else sec.insertBefore(b,body0)};
 
 /* the box under selected text */

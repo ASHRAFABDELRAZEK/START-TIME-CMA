@@ -127,6 +127,14 @@ function thanks(res){var t=((res&&res.thx)||[]).filter(function(x){return x&&x.i
     '<p>شكراً لمساهمتك! الطلبة كلهم بيشوفوا ترجمتك دلوقتي.</p></div>';
   setTimeout(function(){ST.modal('شكراً لمساهمتك',h)},700);
   var s=ST.session();if(s&&s.code)post({op:'thxSeen',code:s.code,ids:t.map(function(x){return x.id})}).catch(function(){})}
+/* teacher exams (assets/exam.js): list / start / submit, for a signed-in student of this deck */
+ST.examCall=function(action,data){
+  var s=ST.session();
+  if(!enabled())return Promise.reject(new Error('The sheet is not connected.'));
+  if(!s||!s.code)return Promise.reject(new Error('Sign in first.'));
+  var body={op:'exam',code:s.code,action:action};Object.keys(data||{}).forEach(function(k){body[k]=data[k]});
+  return post(body).then(function(res){if(res&&!res.ok&&res.auth)lockOut(res.error);return res||{ok:false,error:'No answer from the sheet.'}});
+};
 ST.adminCall=function(action,data){
   var s=ST.session();
   if(!enabled())return Promise.reject(new Error('The sheet is not connected.'));

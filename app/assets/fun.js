@@ -199,7 +199,7 @@ var TOUR=[
  ['Practice like the exam','tour-3','Exam-style questions with an explanation for <b>every</b> option, cases like the exam\'s, and before you answer you can say how sure you are: <b>Sure, Not sure, Guessing</b>.'],
  ['We remember for you','tour-4','Every mistake is saved with its likely cause. Questions come back on day <b>1, 3, 7, 14 and 30</b> so you don\'t forget, a <b>mixed quiz</b> trains you to recognize the topic, and <b>exam readiness</b> shows how close you are to 75%.'],
  ['Your study tools','tour-5','A <b>Pomodoro</b> timer, calm background sound and a <b>daily goal</b> with a streak. The <b>calculator</b> and <b>present value tables</b> you will have in the exam. All in Settings — on only when you want them.'],
- ['Take it with you','tour-6','Print any topic as a clean handout with an answer key, export tables to Excel, and continue on any device with your code. Six sections of Part 1 — switch from the bar at the top of the home page.']];
+ ['Take it with you','tour-6','Print any topic as a clean handout with an answer key, export tables to Excel or HTML, and continue on any device with your code. Six sections of Part 1 — switch from the bar at the top of the home page.']];
 F.tour=function(){var i=0,box=el('div','tour');
   function draw(){var c=TOUR[i];box.innerHTML='<div class="tour-art '+c[1]+'" aria-hidden="true">'+ART[c[1]]+'</div><h3>'+c[0]+'</h3><p>'+c[2]+'</p>'+
     '<div class="tour-dots">'+TOUR.map(function(_,j){return '<i class="'+(j===i?'on':'')+'"></i>'}).join('')+'</div>'+

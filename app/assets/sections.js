@@ -4,7 +4,7 @@
    A section with no topic files yet shows as "coming soon". Loaded after config.js and los.js, before core.js. */
 (function(){
 var ST=window.ST=window.ST||{};
-ST.ENC={"p1a":"f9219175f2","p1b":"29203f3b47","p1c":"21f7597b54","p1d":"20a26ad9ab","p1e":"66e410d587","p1f":"fb8f0885b0"};
+ST.ENC={"p1a":"f9219175f2","p1b":"29203f3b47","p1c":"21f7597b54","p1d":"20a26ad9ab","p1e":"66e410d587","p1f":"fb8f0885b0","p1x":"3bcc6c9b61"};
 ST.SECTIONS=[
  {k:'A',deck:'p1a',section:'Section A',title:'External Financial Reporting Decisions',weight:15,
   blurb:'Every LOS in Section A, explained in order: a short story about a company that fits each idea, pictures that move when movement helps, and exam-style practice.',
@@ -31,11 +31,17 @@ ST.SECTIONS=[
  {k:'F',deck:'p1f',section:'Section F',title:'Technology and Analytics',weight:15,
   blurb:'Information systems, data governance, finance transformation and data analytics.',
   groups:[['F.1','Information systems'],['F.2','Data governance'],['F.3','Technology-enabled finance transformation'],['F.4','Data analytics']],
-  files:['f1-ais.js?v=4','f1-db.js?v=2','f2-data.js?v=2','f3-sdlc.js?v=2','f3-tech.js?v=3','f4-bi.js?v=2','f4-mine.js?v=1','f4-regr.js?v=1','f4-tools.js?v=1','f4-viz.js?v=1']}
+  files:['f1-ais.js?v=4','f1-db.js?v=2','f2-data.js?v=2','f3-sdlc.js?v=2','f3-tech.js?v=3','f4-bi.js?v=2','f4-mine.js?v=1','f4-regr.js?v=1','f4-tools.js?v=1','f4-viz.js?v=1']},
+ /* the mock exams (owner 24 Nov 2026): its own deck, no lessons — the six exam banks (exams/bank-A…F.js, original questions, section weights of the real
+    exam) and three full-length models of 100 questions in 3 hours. The banks are loaded as six bank-only topics by topics/x-banks.js. */
+ {k:'X',deck:'p1x',section:'Mock exams',title:'Full-length mock exams',weight:100,mock:true,
+  blurb:'Three full-length models of the real exam: 100 original questions in 3 hours, spread over the six sections the way ICMA spreads them. The six exam banks are also here for practice by section.',
+  groups:[['X.1','Exam banks by section']],
+  files:['../exams/bank-A.js?v=1','../exams/bank-B.js?v=1','../exams/bank-C.js?v=1','../exams/bank-D.js?v=1','../exams/bank-E.js?v=1','../exams/bank-F.js?v=1','x-banks.js?v=1']}
 ];
 var has=function(k){return ST.SECTIONS.filter(function(s){return s.k===k&&s.files.length})[0]};
 var saved=null;try{saved=localStorage.getItem('st-sec')}catch(e){}
-var q=(location.search.match(/[?&]s=([a-f])(?![\w])/i)||[])[1],hm=(location.hash.match(/^#\/(?:t|print)\/([a-f])\d/i)||[])[1];
+var q=(location.search.match(/[?&]s=([a-fx])(?![\w])/i)||[])[1],hm=(location.hash.match(/^#\/(?:t|print)\/([a-fx])\d/i)||[])[1];
 var S=has(String(hm||q||saved||'A').toUpperCase())||ST.SECTIONS[0];
 try{localStorage.setItem('st-sec',S.k)}catch(e){}
 ST.SEC=S;

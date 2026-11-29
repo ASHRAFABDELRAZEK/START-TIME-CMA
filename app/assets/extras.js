@@ -1,4 +1,4 @@
-/* START TIME — extras: trainer "show answer", printable handouts (clean or screen colors), Excel export of tables. */
+/* START TIME — extras: trainer "show answer", printable handouts (clean or screen colors), Excel / HTML export of tables. */
 (function(){
 'use strict';
 var ST=window.ST,el=ST.h.el,$=ST.h.$,$$=ST.h.$$,esc=ST.h.esc,M=ST.money;
@@ -33,12 +33,12 @@ ST.deckSlide=function(sec,body,t,s){
   sec.appendChild(b);var ss=ST.session();if(ss&&ss.answers)show();
 };
 
-/* ---------- deck top bar: Excel + print ---------- */
+/* ---------- deck top bar: export tables + print ---------- */
 ST.deckTop=function(top,t,idx){
   if(ST.can('excel')){
-  var x=el('button','ib dk-xl',ICO.xls);x.title='Export this slide\'s tables to Excel';x.setAttribute('aria-label','Export tables to Excel');
-  x.onclick=function(){var sec=$('.slide');var tabs=sec?$$('table.t',sec):[];if(!tabs.length){ST.modal('Export to Excel','<p>This slide has no tables. Open <b>Print / PDF</b> from the slide list to export every table in the topic.</p>');return}
-    exportTables([{h:(idx+1)+' '+strip(t.slides[idx].h||''),tables:tabs}],t.n,t.id+'-slide'+(idx+1))};
+  var x=el('button','ib dk-xl',ICO.xls);x.title='Export this slide\'s tables (Excel or HTML)';x.setAttribute('aria-label','Export tables to Excel or HTML');
+  x.onclick=function(){var sec=$('.slide');var tabs=sec?$$('table.t',sec):[];if(!tabs.length){ST.modal('Export tables','<p>This slide has no tables. Open <b>Print / PDF</b> from the slide list to export every table in the topic.</p>');return}
+    exportChoice([{h:(idx+1)+' '+strip(t.slides[idx].h||''),tables:tabs}],t.n,t.id+'-slide'+(idx+1))};
   top.appendChild(x)}
   if(ST.can('print')){
   var p=el('button','ib dk-pr',ICO.prt);p.title='Print / PDF this topic';p.setAttribute('aria-label','Print or save as PDF');
@@ -157,16 +157,18 @@ function kidsBox(e){return e.tagName==='TABLE'?e.tBodies[0]:e}
 function textKids(e){for(var n=e.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&n.nodeValue.trim())return true;return false}
 function Pager(host,land,chrome){this.host=host;this.land=land;this.chrome=chrome;this.pages=[];this.run=null}
 Pager.prototype.newPage=function(){var sh=el('div','sheet'+(this.land?' land':''));this.host.appendChild(sh);this.body=this.chrome(sh,this.run);this.pages.push(sh);return this.body};
-Pager.prototype.fits=function(){return this.body.scrollHeight<=this.body.clientHeight+1};
+Pager.prototype.fits=function(){return this.body.scrollHeight<=this.body.clientHeight};   /* no tolerance: the sheet clips, and a 1 px allowance showed as 2 px overflow in landscape */
 Pager.prototype.left=function(){var b=this.body,l=b.lastElementChild;if(!l)return b.clientHeight;return b.clientHeight-(l.getBoundingClientRect().bottom-b.getBoundingClientRect().top)};
 Pager.prototype.canSplit=function(e,h){
   if(e.tagName==='TABLE')return !!e.tBodies[0]&&e.tBodies[0].rows.length>=3;
-  if(e.tagName==='OL'||e.tagName==='UL')return e.children.length>=3;
+  if(e.tagName==='OL'||e.tagName==='UL')return e.children.length>=3||(e.children.length===2&&!!e.querySelector('li>ul,li>ol,li>div'));   // two branches of a decision tree may split inside a branch
+  if(e.tagName==='LI')return e.children.length>=2&&!!e.querySelector(':scope>div,:scope>ul,:scope>ol');   // a branch: its lead-in stays, the nested part may continue on the next page
   if(/^(P|H[1-6]|IMG|SVG|svg|PRE|TR|LI|SUMMARY|FIGURE)$/.test(e.tagName))return false;
   if(textKids(e))return false;
   var n=e.children.length;if(!n)return false;
   var hh=(h!=null?h:e.getBoundingClientRect().height);
   if(/(^|\s)pk-sol(\s|$)/.test(e.className||'')&&hh<this.body.clientHeight*0.9)return false;   // an answer and its explanation stay together unless taller than a page
+  if(/(^|\s)fsp(\s|$)/.test(e.className||'')&&hh<this.body.clientHeight*0.97)return false;   // one financial statement stays whole whenever a page can hold it
   if(ATOM.test(e.className||'')&&hh<this.body.clientHeight*0.45)return false;   // boxes stay whole unless very tall
   return n>=2||this.canSplit(e.children[0])};
 /* put b into target; if it does not all fit, put as much as fits and return what is left (null = all placed) */
@@ -180,19 +182,20 @@ Pager.prototype.fill=function(b,target){
   while(src.firstElementChild){var k=src.firstElementChild;box.appendChild(k);
     if(this.fits()){moved++;continue}
     var hk=k.getBoundingClientRect().height;box.removeChild(k);
-    if((rows?moved>=min:true)&&this.canSplit(k,hk)){                      // a wrapper may split its first child
+    if((rows?(moved>=min||k.tagName==='LI'):true)&&this.canSplit(k,hk)){                      // a wrapper may split its first child
       var before=box.children.length,r=this.fill(k,box);
       if(r)src.insertBefore(r,src.firstElementChild);                   // what is left of it waits for the next page
       if(box.children.length>before){moved++;if(!r)continue}
     }else src.insertBefore(k,src.firstElementChild);
     break}
-  if(moved<min){while(box.lastElementChild)src.insertBefore(box.lastElementChild,src.firstElementChild);target.removeChild(shell);return b}
+  if(moved<min&&!(rows&&moved>=1&&b.tagName!=='TABLE')){while(box.lastElementChild)src.insertBefore(box.lastElementChild,src.firstElementChild);target.removeChild(shell);return b}
   if(b.tagName==='OL'){var st=+(b.getAttribute('start')||1);shell.setAttribute('start',st);b.setAttribute('start',st+box.children.length)}
   b.classList.add('cont-part');
   return src.firstElementChild?b:null};
 /* a block that cannot fit even on an empty page and cannot be split is scaled down to fit */
 Pager.prototype.squeeze=function(e,target){target.appendChild(e);if(this.fits())return;
-  var h=e.getBoundingClientRect().height,over=this.body.scrollHeight-this.body.clientHeight;e.style.zoom=Math.max(.5,(h-over-4)/h)};
+  var h=e.getBoundingClientRect().height,over=this.body.scrollHeight-this.body.clientHeight;e.style.zoom=Math.max(.5,(h-over-4)/h);
+  var g=0;while(!this.fits()&&(+e.style.zoom)>.5&&g++<14)e.style.zoom=Math.max(.5,(+e.style.zoom)*0.97)};   // lines re-wrap when a block is scaled, so one proportional step can leave it a few pixels too tall (landscape a1-prep: last row cut): step down until it fits
 Pager.prototype.isKeeper=function(e){return !!e&&(/^H[2-5]$/.test(e.tagName)||(e.classList&&(e.classList.contains('pk-h')||e.classList.contains('pv-th'))))};
 Pager.prototype.topic=function(head,run){
   this.run=run;
@@ -210,11 +213,12 @@ Pager.prototype.slide=function(head,blocks,cls){
   for(var i=0;i<blocks.length;i++){var bk=blocks[i];
     if(isPic(bk)&&!defer.length){                                  // a picture: keep it whole; shrink it a little to use the space left, or let the text after it fill this page
       sb.appendChild(bk);if(this.fits())continue;var hp=bk.getBoundingClientRect().height;sb.removeChild(bk);var lf=this.left();
-      if(lf>=hp*0.62){bk.style.zoom=Math.max(.62,(lf-4)/hp);sb.appendChild(bk);if(this.fits())continue;sb.removeChild(bk);bk.style.zoom=''}
+      if(lf>=hp*0.8){bk.style.zoom=Math.max(.8,(lf-4)/hp);sb.appendChild(bk);if(this.fits())continue;sb.removeChild(bk);bk.style.zoom=''}   // never smaller than 80%: below that the lettering inside a picture is too small to read on paper (29 Nov 2026; was 62%)
       if(i<blocks.length-1&&lf>this.body.clientHeight*0.12&&blocks.slice(i+1).some(function(x){return !isPic(x)})){defer.push(bk);continue}}
-    var rem=this.fill(bk,sb),guard=0;
-    while(rem&&guard++<40){
-      if((!sb.firstElementChild||light(sb))&&!defer.length){        // nothing of this slide on the page yet (or only a short intro line): its heading moves too
+    var rem=this.fill(bk,sb),guard=0,stuck=0;
+    while(rem&&guard++<400){
+      if(onlyKeepers(sb)&&[].every.call(this.body.children,function(c){return c===frag||c.classList.contains('pv-th')})){this.squeeze(rem,sb);rem=null;break}   // the page holds nothing else: moving to another page gains nothing and leaves this one blank
+      if((!sb.firstElementChild||(light(sb)&&this.left()<this.body.clientHeight*0.4))&&!defer.length){        // nothing of this slide on the page yet (or only a short intro line and little room left): its heading moves too; with plenty of room the long block after the intro is split instead
         this.body.removeChild(frag);var tk2=this.trail();this.newPage();if(tk2)this.body.appendChild(tk2);this.body.appendChild(frag);
       }else next();
       var fresh=this.body.children.length===1&&sb.children.length===0;
@@ -222,13 +226,15 @@ Pager.prototype.slide=function(head,blocks,cls){
         if(over<=0){sb.appendChild(rem);rem=null;break}
         if(over<this.body.clientHeight*0.12){this.squeeze(rem,sb);rem=null;break}}   // a little too tall for an empty page: shrink it slightly rather than leave a page almost empty
       rem=this.fill(rem,sb);
-      if(rem&&fresh){this.squeeze(rem,sb);rem=null}
+      if(rem&&fresh&&!sb.children.length){this.squeeze(rem,sb);rem=null}   // only when nothing of it could be placed on the empty page; a table that did split carries on onto the next page (29 Nov 2026: the 326-term glossary was squeezed to half size and cut at "C")
+      if(rem){if(onlyKeepers(sb)){if(++stuck>=2){this.squeeze(rem,sb);rem=null}}else stuck=0}   // 29 Nov 2026: a block taller than a whole landscape page, arriving behind a carried title, never counted as 'fresh' and moved from page to page 400 times (a2-eq landscape answer key: 400 blank pages); the second time nothing of it can be placed, it is scaled to the page
     }
   }
   while(defer.length){var d=defer[0];var r=this.fill(d,sb);if(!r){defer.shift();continue}next()}   // pictures still waiting: after the text, on this page if they fit, else on the next
   /* last guard (owner 26 Oct 02:36): if the page still overflows, the last block moves whole to a new page; nothing may hang below the page edge */
   var g2=0;while(!this.fits()&&sb.children.length>1&&g2++<20){var lastB=sb.lastElementChild;sb.removeChild(lastB);next();sb.appendChild(lastB);if(!this.fits())this.squeeze(lastB,sb)}
 };
+function onlyKeepers(sb){for(var i=0;i<sb.children.length;i++){var c=sb.children[i];if(!(/^H[2-5]$/.test(c.tagName)||(c.classList&&(c.classList.contains('pk-h')||c.classList.contains('pv-th')))))return false}return true}
 function light(sb){var h=0;for(var i=0;i<sb.children.length;i++){var c=sb.children[i];if(c.tagName!=='P')return false;h+=c.getBoundingClientRect().height}return h<70}   // only an intro paragraph so far
 function isPic(e){return !!e&&(e.tagName==='FIGURE'||/(^|\s)(anm|scene|fig|quad|months)(\s|$)/.test(e.className||''))}   // a grid figure (quad) prints whole on one page (owner 26 Oct 02:33)
 /* a topic heading left alone at the bottom of a page goes with what follows */
@@ -239,7 +245,7 @@ function sheetChrome(who,stu,wm,pw){return function(sh,run){
     sh.innerHTML=ST.HF.printHead(PART,SECT,run)+'<div class="sh-body"></div>'+ST.HF.printFoot(pw&&pw.parts||{},stu)+
       (wm?'<div class="sh-wm" aria-hidden="true"><span>START TIME · '+esc(wm)+'</span></div>':'');
     return $('.sh-body',sh)}
-  sh.innerHTML='<header class="sh-head"><div class="sh-logo">ST</div><div class="sh-brand"><b>START TIME ACADEMY</b><span>ASHRAF FATHY · CMA '+esc(PART)+' · '+esc(SECT)+'</span></div>'+
+  sh.innerHTML='<header class="sh-head"><div class="sh-logo lg-img"><img src="icon-192.png" alt="ST" onerror="this.parentNode.className=this.parentNode.className.replace(\' lg-img\',\'\');this.parentNode.textContent=\'ST\'"></div><div class="sh-brand"><b>START TIME</b><span>ASHRAF FATHY · CMA '+esc(PART)+' · '+esc(SECT)+'</span></div>'+
     '<div class="sh-run">'+(run?'<small>'+esc(run.k)+'</small>'+esc(run.n):'')+'</div></header><div class="sh-body"></div>'+
     '<footer class="sh-foot"><span class="sh-who">'+esc(who)+'</span>'+(stu?'<span class="sh-pc">Personal copy — not for sharing</span>':'')+'<span class="pn" data-d="'+today()+'"></span></footer>'+
     (wm?'<div class="sh-wm" aria-hidden="true"><span>START TIME · '+esc(wm)+'</span></div>':'');
@@ -277,9 +283,21 @@ function tidy(root){
   $$('table',root).forEach(function(tb){if(tb.tHead)return;var hd=document.createElement('thead');
     while(tb.rows.length&&!$$('td',tb.rows[0]).length&&!hd.rows.length)hd.appendChild(tb.rows[0]);
     if(hd.rows.length)tb.insertBefore(hd,tb.firstChild)});
+  $$('li',root).forEach(function(li){if(!li.querySelector(':scope>div,:scope>ul,:scope>ol'))return;Array.prototype.slice.call(li.childNodes).forEach(function(n){
+    if(n.nodeType===3&&n.nodeValue.trim()){var sp=document.createElement('span');li.replaceChild(sp,n);sp.appendChild(n)}})});
+  /* a case stem is loose text around a table: each run of text becomes its own paragraph, so the pager can break between the text and the table instead of moving the whole block (29 Nov 2026: half a page stayed empty before a stem) */
+  $$('.stem',root).forEach(function(st){Array.prototype.slice.call(st.childNodes).forEach(function(n){
+    if(n.nodeType===3&&n.nodeValue.trim()){var p=document.createElement('p');st.replaceChild(p,n);p.appendChild(n)}})});
   $$('button.qc-o',root).forEach(function(b){var d=el('div','qc-o',b.innerHTML);b.parentNode.replaceChild(d,b)});   // quick-check options stay on paper
   $$('input,select,textarea,button',root).forEach(function(x){if(x.tagName==='BUTTON')x.remove()})}
 function kids(e){return Array.prototype.slice.call(e.children)}
+/* the four statements print as two rows of two (income | equity, balance sheet | cash flows), each row its own block, so a page can take a row at its natural size instead of the whole grid being scaled down to fit (29 Nov 2026) */
+function splitFs(list){var out=[];list.forEach(function(b){
+  var g=b.classList&&b.classList.contains('fs')?b:(b.querySelector?b.querySelector('.fs.tabbed'):null);
+  var ps=g?kids(g).filter(function(x){return x.classList&&x.classList.contains('fsp')}):[];
+  var ok=g&&ps.length>=3&&(g===b||kids(b).every(function(c){return c===g||(c.classList&&c.classList.contains('fs-tabs'))}));
+  if(!ok){out.push(b);return}
+  for(var i=0;i<ps.length;i+=2){var row=g.cloneNode(false);row.appendChild(ps[i]);if(ps[i+1])row.appendChild(ps[i+1]);out.push(row)}});return out}
 
 ST.printView=function(tidList){
   var app=$('#app'),ids=String(tidList||'').split(',').filter(function(id){var x=ST.byId[id];return x&&!x.soon&&!(ST.lock&&ST.lock(x))});   // only topics open for this student
@@ -307,20 +325,20 @@ ST.printView=function(tidList){
   var bar=el('div','prt-bar');
   bar.innerHTML='<a class="btn" href="#/t/'+ids[0]+'/1">← Back to the deck</a><button class="btn pri" id="pPrint" disabled>Print / save as PDF</button>'+
     '<div class="seg" role="group" aria-label="Preview"><button type="button" data-o="p">Portrait</button><button type="button" data-o="l">Landscape</button></div>'+
-    '<button class="btn" id="pEdit">Change selection</button>'+(ST.can('excel')&&(hasC||hasP)?'<button class="btn" id="pXls">Excel — all tables</button>':'')+
+    '<button class="btn" id="pEdit">Change selection</button>'+(ST.can('excel')&&(hasC||hasP)?'<button class="btn" id="pXls">Tables — Excel / HTML</button>':'')+
     '<span class="note" id="pStat">Preparing the pages…</span>'+
     '<p class="note prt-tip">'+ids.length+' topic'+(ids.length>1?'s':'')+' · '+what+' · '+(style==='clean'?'clean style':'screen colors')+(ans?' · with answer key':'')+
     '. The layout chosen here (Portrait / Landscape) is the one that prints, on A4. <b>For a PDF file, choose «Save as PDF» as the destination in the print window</b> — it keeps A4 and the layout exactly. On a printer, keep the scale at <b>100%</b>; Letter paper also fits.</p>';
   app.appendChild(bar);
   $('#pEdit').onclick=function(){printDialog(ST.byId[ids[0]])};
   var multi=ids.length>1,groups=[],pw=printWho(),stat=$('#pStat',bar);
-  var who=pw.line?(pw.student?'Prepared for ':'Printed by ')+pw.line:'START TIME ACADEMY — ASHRAF FATHY';
+  var who=pw.line?(pw.student?'Prepared for ':'Printed by ')+pw.line:'START TIME — ASHRAF FATHY';
   /* one complete set of pages for one orientation */
   function build(isLand,first){
     var host=el('div','sheets '+(isLand?'l':'p')+' building');app.appendChild(host);
     var P=new Pager(host,isLand,sheetChrome(who,pw.student,pw.student?(pw.name||''):'',pw)),tp={},cover=null,keys=[];
     if(multi){cover=el('div','sheet cover'+(isLand?' land':''));host.appendChild(cover);P.pages.push(cover);
-      cover.innerHTML='<div class="cv-band"><div class="cv-logo">ST</div><div><b>START TIME ACADEMY</b><span>ASHRAF FATHY</span></div></div>'+
+      cover.innerHTML='<div class="cv-band"><div class="cv-logo lg-img"><img src="icon-192.png" alt="ST" onerror="this.parentNode.className=this.parentNode.className.replace(\' lg-img\',\'\');this.parentNode.textContent=\'ST\'"></div><div><b>START TIME</b><span>ASHRAF FATHY</span></div></div>'+
         '<div class="cv-main"><div class="cv-kick">CMA® '+esc(PART.toUpperCase())+' · '+esc(SECT.toUpperCase())+'</div><h1>'+esc(SECT_T)+'</h1>'+
         '<p class="cv-sub">Study handout · '+ids.length+' topics · '+esc(what.toLowerCase())+(ans?' · with answer key':'')+'</p>'+
         (pw.line?'<div class="cv-who">'+(pw.student?'Prepared for':'Printed by')+' <b>'+esc(pw.line)+'</b> · '+today()+'</div>':'')+
@@ -345,9 +363,12 @@ ST.printView=function(tidList){
         if(s.cy&&ST.qcMode&&ST.qcMode()==='below')return;   // the student prints the quick checks under their slides: the gathering slide is not needed on paper
         var bk=t.nB&&i>=t.nL,head=el('div','ps-hd','<div class="s-meta"><span class="s-kind">'+(bk?'B'+(i-t.nL+1):i+1)+' · '+(prac?(bk?'QUESTION BANK ':'PRACTICE ')+n:(s.t==='x'?'CONCEPT':'INTERACTIVE'))+'</span><span class="chips">'+ST.losChip(s)+'</span></div>'+(s.h?'<h2>'+s.h+'</h2>':''));
         var body=slideBlocks(s,i,n,prac,id);if(ST.glFill&&body.querySelector&&body.querySelector('.gl-ar'))ST.glFill(body);
-        if(first){var tabs=$$('table.t',body);if(tabs.length)groups.push({h:(multi?t.n+' — ':'')+(i+1)+' '+strip(s.h||''),tables:tabs.map(function(x){return x.cloneNode(true)})})}
+        if(first){var tabs=$$('table.t, .fsp table',body);if(tabs.length)groups.push({h:(multi?t.n+' — ':'')+(i+1)+' '+strip(s.h||''),tables:tabs.map(function(x){var c=x.cloneNode(true),fp=x.closest&&x.closest('.fsp');
+          if(fp&&!c.tHead){var sp=fp.querySelectorAll('h4 span,h4 small'),th=document.createElement('thead');   // a financial statement panel: its title becomes the header row, so it exports as a table with live totals (29 Nov 2026)
+            th.innerHTML='<tr><th>'+esc(sp[0]?sp[0].textContent:'')+'</th><th>'+esc(sp[1]?sp[1].textContent:'')+'</th>'+(c.querySelector('td.d')?'<th>Change</th>':'')+'</tr>';c.insertBefore(th,c.firstChild)}
+          return c})})}
         if(prac)tk.push({i:i,n:n,s:s});
-        P.slide(head,kids(body),'ps')});
+        P.slide(head,splitFs(kids(body)),'ps')});
       if(tk.length)keys.push({t:t,k:tk});
       return new Promise(function(r){setTimeout(r,0)})})});
     return chain.then(function(){
@@ -388,8 +409,8 @@ ST.printView=function(tidList){
       pb.onclick=function(){['p','l'].forEach(function(k){hosts[k].style.setProperty('--pvz',1)});window.print()};
       var fit=function(){show(want)};window.addEventListener('resize',fit);window.addEventListener('afterprint',fit)})
   }).catch(function(e){stat.textContent='Could not prepare the pages: '+(e&&e.message||e)});
-  if($('#pXls',bar))$('#pXls',bar).onclick=function(){if(!groups.length){ST.modal('Export to Excel','<p>No tables in this selection.</p>');return}
-    exportTables(groups,multi?SECT+' handout':ST.byId[ids[0]].n,multi?'handout-'+ids.length+'-topics':ids[0])};
+  if($('#pXls',bar))$('#pXls',bar).onclick=function(){if(!groups.length){ST.modal('Export tables','<p>No tables in this selection.</p>');return}
+    exportChoice(groups,multi?SECT+' handout':ST.byId[ids[0]].n,multi?'handout-'+ids.length+'-topics':ids[0])};
   window.scrollTo(0,0);
 };
 window.addEventListener('hashchange',function(){if(!/^#\/print\//.test(location.hash)){var r=document.documentElement;if(r.classList.contains('printing')){r.classList.remove('printing','pr-l','pr-p','pcolor','pclean');var ps=document.getElementById('pageSz');if(ps)ps.textContent='';r.setAttribute('data-theme',prevTheme==='dark'?'dark':'light');prevTheme=null}}});
@@ -496,6 +517,9 @@ function liveFormulas(rows,r0,L){
     for(j=1;j<run.length;j++)out.push({p:run.slice(0,j+1).reverse(),m:1});                           /* first minus the rest */
     for(k=ri-1;k>=0&&!rows[k].hdr;k--)if(isTot(k)&&N[k][ci]!=null&&!used[k+','+ci])tl.push(k);
     if(tl.length>=2)out.push({p:tl.reverse(),m:0});                                                   /* the unused totals above */
+    var un=[];for(k=ri-1;k>=0;k--)if(!rows[k].hdr&&N[k][ci]!=null&&!used[k+','+ci])un.push(k);        /* the nearest figures no total has used yet: Total liabilities = Total current liabilities + Long-term loan */
+    for(j=2;j<=Math.min(6,un.length);j++)out.push({p:un.slice(0,j).reverse(),m:0});
+    if(ri>0&&!rows[ri-1].hdr&&isTot(ri-1)&&N[ri-1][ci]!=null)out.unshift({p:[ri-1],m:0});             /* a total that just repeats the total above it (Net income = Income before taxes) is that cell, not a sum with a zero in it */
     return out}
   function calc(c,ci){var s=0;for(var i=0;i<c.p.length;i++){var x=val(c.p[i],ci);if(isNaN(x))return NaN;s+=c.m&&i?-x:x}return s}
   function seq(p,ci){return p.length===1?A(p[0],ci):p[p.length-1]-p[0]===p.length-1?'SUM('+A(p[0],ci)+':'+A(p[p.length-1],ci)+')':p.map(function(q){return A(q,ci)}).join('+')}
@@ -505,11 +529,15 @@ function liveFormulas(rows,r0,L){
     if(!n)return 0;var s=calc(c,cj),v=N[ri][cj];if(near(s,v))return 1;
     var d=((String(rows[ri].c[cj]).match(/\.(\d+)/)||[0,''])[1]).length;return Math.abs(s-v)<=0.5*n*Math.pow(10,-d)+1e-9?0:-1}
   for(var ri=0;ri<rows.length;ri++){if(!isTot(ri))continue;
-    var cols=[],tried={},pick=null,ok=[];for(var ci=1;ci<nc;ci++)if(N[ri][ci]!=null&&!F[ri+','+ci])cols.push(ci);
-    cols.some(function(ci){return cands(ri,ci).some(function(c){var key=c.m+':'+c.p.join(',');if(tried[key])return false;tried[key]=1;
-      var j=cols.map(function(cj){return judge(c,ri,cj)});
-      if(j.indexOf(-1)<0&&j.indexOf(1)>=0){pick=c;ok=cols.filter(function(cj,i){return j[i]===1});return true}return false})});
-    if(pick)ok.forEach(function(ci){put(ri,ci,ftext(pick,ci),pick.p.map(function(q){return [q,ci]}))});
+    var cols=[];for(var ci=1;ci<nc;ci++)if(N[ri][ci]!=null&&!F[ri+','+ci])cols.push(ci);
+    for(var rd=0;rd<3&&cols.length;rd++){                               /* a trial balance: the debit column and the credit column each get their own set of rows */
+      var tried={},pick=null,ok=[];
+      cols.some(function(ci){return cands(ri,ci).some(function(c){var key=c.m+':'+c.p.join(',');if(tried[key])return false;tried[key]=1;
+        var j=cols.map(function(cj){return judge(c,ri,cj)});
+        if(j.indexOf(-1)<0&&j.indexOf(1)>=0){pick=c;ok=cols.filter(function(cj,i){return j[i]===1});return true}return false})});
+      if(!pick)break;
+      ok.forEach(function(ci){put(ri,ci,ftext(pick,ci),pick.p.map(function(q){return [q,ci]}))});
+      cols=cols.filter(function(ci){return ok.indexOf(ci)<0})}
   }
   return F;
 }
@@ -518,7 +546,7 @@ function numFmt(txt,pct,plain,cur){var d=((txt.match(/\.(\d+)/)||[0,''])[1]).len
 function exportTables(groups,title,fname){
   if(!document.documentElement.classList.contains('gl-ar-on'))groups=groups.map(function(g){return {h:g.h,tables:g.tables.map(function(t){   // Key terms: no empty Arabic column
     if(!t.querySelector('.gl-ar'))return t;var c=t.cloneNode(true);Array.prototype.forEach.call(c.querySelectorAll('.gl-ar'),function(x){x.parentNode.removeChild(x)});return c})}});
-  var note=el('div','fb ok','<b class="v">Preparing the Excel file…</b>');ST.modal('Export to Excel',note);
+  var note=el('div','fb ok','<b class="v">Preparing the Excel file…</b>');ST.modal('Export tables',note);
   loadXL().then(function(XL){
     var wb=new XL.Workbook();wb.creator='START TIME — ASHRAF FATHY';wb.created=new Date();wb.calcProperties={fullCalcOnLoad:true};
     var NAVY='FF1F3864',HEAD='FFBDD7EE',BORDER={style:'thin',color:{argb:'FFBFBFBF'}},B={top:BORDER,left:BORDER,bottom:BORDER,right:BORDER};
@@ -577,5 +605,82 @@ function exportTables(groups,title,fname){
     note.innerHTML='<b class="v">Done.</b>Your download should start now ('+esc(a.download)+').';
   }).catch(function(e){note.className='fb bad';note.innerHTML='<b class="v">Export failed.</b>'+esc(e.message||String(e))});
 }
-ST.exportTables=exportTables;
+/* ---------- HTML export: the same tables, live. Inputs (the figures a total uses) are editable and every total recalculates in the browser ---------- */
+function jsFormula(f){      /* an Excel formula of this export → JS: SUM(B4:B6) / B4+B5 / ROUND(...) / 20%; cells become v("B4") */
+  var s=f.replace(/\$/g,'').replace(/([A-Z]{1,3})(\d+):([A-Z]{1,3})(\d+)/g,function(_,c1,r1,c2,r2){
+    function ci(l){var n=0;for(var i=0;i<l.length;i++)n=n*26+l.charCodeAt(i)-64;return n}
+    var out=[];for(var c=ci(c1);c<=ci(c2);c++)for(var r=+r1;r<=+r2;r++)out.push(colL(c-1)+r);return out.map(function(a){return 'v("'+a+'")'}).join(',')});
+  s=s.replace(/(^|[^"\w])([A-Z]{1,3}\d+)(?![\w"])/g,function(_,p,a){return p+'v("'+a+'")'}).replace(/(\d+(?:\.\d+)?)%/g,'($1/100)');
+  return s}
+function exportHTML(groups,title,fname){
+  if(!document.documentElement.classList.contains('gl-ar-on'))groups=groups.map(function(g){return {h:g.h,tables:g.tables.map(function(t){
+    if(!t.querySelector('.gl-ar'))return t;var c=t.cloneNode(true);Array.prototype.forEach.call(c.querySelectorAll('.gl-ar'),function(x){x.parentNode.removeChild(x)});return c})}});
+  var secs=[],live=0;
+  groups.forEach(function(g,gi){
+    var tabs=g.tables.map(function(t){return {t:t,rows:grid(t)}}).filter(function(o){return o.rows.length});if(!tabs.length)return;
+    var r0=4,L={},h=[],nm=g.h.replace(/^\d+\s*/,'')||title,no=(g.h.match(/^\d+/)||[''])[0];
+    tabs.forEach(function(o){var rows=o.rows;
+      Object.keys(L).forEach(function(k){L[k].ri=null});
+      rows.forEach(function(r,ri){if(r.hdr||!r.c[0])return;L[lnorm(r.c[0])]={row:r0+ri,ri:ri,N:r.c.map(function(v,ci){var p=ci?parseNum(v==null?'':String(v)):null;return p?p.v:null})}});
+      var FX=liveFormulas(rows,r0,L),refd={},maxC=0;Object.keys(FX).forEach(function(k){FX[k].refs.forEach(function(p){refd[p[0]+','+p[1]]=1})});
+      rows.forEach(function(r){maxC=Math.max(maxC,r.c.length)});
+      var b='<div class="tw"><table>';
+      rows.forEach(function(r,ri){
+        var navy=/\btt\b/.test(r.cls),bold=navy||/\b(s|tot)\b/.test(r.cls),ind=/\bind\b/.test(r.cls);
+        b+='<tr class="'+(r.hdr?'h':navy?'tt':bold?'s':'')+(ind?' ind':'')+'">';
+        for(var ci=0;ci<maxC;ci++){var v=r.c[ci],txt=v==null?'':String(v),pn=(!r.hdr&&ci>0)?parseNum(txt):null,fx=FX[ri+','+ci],a=colL(ci)+(r0+ri);
+          if(r.hdr){b+='<th>'+esc(txt)+'</th>';continue}
+          if(pn||(fx&&fx.fu)){
+            var d=((txt.match(/\.(\d+)/)||[0,''])[1]).length,at=' data-a="'+a+'" data-d="'+d+'"'+(pn&&pn.f==='p'?' data-p="1"':'')+(pn&&pn.cur?' data-c="1"':'')+(fx&&fx.fu?' data-fu="1"':'')+(navy?' data-plain="1"':'');
+            if(fx){live++;b+='<td class="n calc"'+at+' data-f="'+esc(jsFormula(fx.f))+'" data-v="'+(pn?pn.v:fx.v)+'"></td>'}
+            else if(refd[ri+','+ci]){live++;b+='<td class="n in"'+at+' data-v="'+pn.v+'"><input inputmode="decimal" aria-label="'+esc((r.c[0]||'')+' — '+(rows[0].c[ci]||''))+'"></td>'}
+            else b+='<td class="n"'+at+' data-v="'+pn.v+'"></td>'}
+          else b+='<td class="'+(ci?'tx':'lb')+'">'+esc(txt)+'</td>'}
+        b+='</tr>'});
+      /* the check row under the table */
+      var xc=o.t.getAttribute&&o.t.getAttribute('data-xcheck'),chk=0;
+      if(xc){var xp=xc.split('|'),xf=(xp[1]||'').replace(/^=/,''),cells='';
+        for(var ci=1;ci<maxC;ci++){var bad=false;
+          var js=xf.replace(/\{@([^}]+)\}/g,function(_,l){var e=L[lnorm(l)];if(!e||e.N[ci]==null){bad=true;return '0'}return '('+e.N[ci]+')'}),vv=bad?null:arith(js);
+          if(vv==null||!near(vv,0)){cells+='<td></td>';continue}
+          cells+='<td class="n chk" data-a="'+colL(ci)+(r0+rows.length)+'" data-d="0" data-f="'+esc(jsFormula(xf.replace(/\{@([^}]+)\}/g,function(_,l){return colL(ci)+L[lnorm(l)].row})))+'" data-v="0"></td>';chk=1}
+        if(chk){live++;b+='<tr class="ck"><td class="lb">'+esc(xp[0])+'</td>'+cells+'</tr>'}}
+      b+='</table></div>';h.push(b);r0+=rows.length+chk+2});
+    secs.push('<section id="s'+gi+'" class="sl"><h2>'+esc(nm)+(no?' <small>slide '+esc(no)+'</small>':'')+'</h2>'+h.join('')+'</section>')});
+  var nav=groups.length>1?'<nav>'+secs.map(function(s,i){var m=s.match(/<h2>(.*?)(?: <small>|<\/h2>)/);return '<a href="#s'+i+'">'+(m?m[1]:'Table')+'</a>'}).join('')+'</nav>':'';
+  var css='*{box-sizing:border-box}body{font:14px/1.45 Arial,Helvetica,sans-serif;color:#1c2330;margin:0;background:#f4f6fa}header{background:#1F3864;color:#fff;padding:14px 22px;position:sticky;top:0;z-index:5;display:flex;gap:16px;align-items:center;flex-wrap:wrap}'+
+    'header .hd{flex:1}header h1{font-size:17px;margin:8px 0 0}header small{opacity:.75;display:block;font-weight:400;font-size:12px;margin-top:6px}.br{display:flex;flex-direction:column;line-height:1.25}.br b{font-size:12px;letter-spacing:.3em}.br i{font-style:normal;font-size:10.5px;letter-spacing:.38em;opacity:.8;font-weight:400}button{font:inherit;border:1px solid #fff8;background:#fff2;color:#fff;border-radius:6px;padding:6px 12px;cursor:pointer}button:hover{background:#fff3}'+
+    'nav{padding:8px 22px;display:flex;gap:6px 14px;flex-wrap:wrap;background:#e7edf7;font-size:12.5px}nav a{color:#1F3864}main{max-width:1000px;margin:0 auto;padding:18px 22px 50px}.hint{background:#fff7d6;border:1px solid #e8d88a;color:#6b5600;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:14px}'+
+    '.sl{background:#fff;border:1px solid #d6dce8;border-radius:10px;padding:14px 16px;margin-bottom:18px}.sl h2{font-size:16px;margin:0 0 10px;color:#1F3864}.sl h2 small{font-weight:400;color:#7a8499;font-size:12px;margin-inline-start:8px}'+
+    '.tw{overflow-x:auto;margin-bottom:12px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cfd6e4;padding:5px 10px;vertical-align:top}th{background:#BDD7EE;color:#1F3864;text-align:center}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td.lb{text-align:left}'+
+    'tr.ind td.lb{padding-inline-start:26px}tr.s td{font-weight:700}tr.tt td{background:#1F3864;color:#fff;font-weight:700}td.neg{color:#c00000}tr.tt td.neg{color:#ffb4b4}td.in{background:#FFF2CC;padding:0}td.in input{width:100%;min-width:90px;border:0;background:transparent;font:inherit;text-align:right;padding:5px 10px;font-variant-numeric:tabular-nums}td.in input:focus{outline:2px solid #1F3864;background:#fff}'+
+    'td.calc.chg,td.in.chg{box-shadow:inset 0 0 0 2px #e0a800}tr.ck td{background:#f1f8f3;font-weight:700;font-style:italic;color:#00703C}tr.ck td.lb{color:#C00000}td.chk.bad{color:#c00000;background:#fdeaea}'+
+    '.pgw,.pgw>thead>tr>td,.pgw>tbody>tr>td,.pgw>tfoot>tr>td{border:0;padding:0;width:100%}.pgw>thead>tr>td,.pgw>tfoot>tr>td{height:0}'+
+    '@page{size:A4;margin:0}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}header button,nav,.hint{display:none}header{position:static;padding:14px 12mm}main{padding:0 12mm 0}.pgw>thead>tr>td,.pgw>tfoot>tr>td{height:12mm}.sl{break-inside:avoid}}';
+  var js='(function(){var secs=document.querySelectorAll(".sl");'+
+    'function fmt(c,x){var d=+c.dataset.d||0,p=c.dataset.p,cu=c.dataset.c,fu=c.dataset.fu;if(fu){if(Math.abs(x)<5e-10)return"-";return Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})+(x>0?" F":" U")}'+
+    'if(c.classList.contains("chk"))return Math.abs(x)<5e-7?"0 \\u2713":x.toLocaleString("en-US");'+
+    'if(Math.abs(x)<5e-10&&!p)return"-";var y=p?x*100:x,s=Math.abs(y).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})+(p?"%":"");if(cu)s="$"+s;return y<0&&Math.abs(y)>=5*Math.pow(10,-d-1)?"("+s+")":s}'+
+    'function parse(t){t=String(t).replace(/[\\s$,]/g,"").replace(/\\u2212/g,"-");var n=/^\\(.*\\)$/.test(t)||/^-/.test(t),pc=/%$/.test(t);t=t.replace(/[()%-]/g,"");if(t===""||isNaN(+t))return null;var v=+t;if(pc)v/=100;return n?-v:v}'+
+    'secs.forEach(function(sec){var cells={},list=[];sec.querySelectorAll("[data-a]").forEach(function(c){cells[c.dataset.a]=c;c._v=+c.dataset.v;if(c.dataset.f)c._fn=new Function("v","SUM","ROUND","return "+c.dataset.f);list.push(c)});'+
+    'function v(a){var c=cells[a];return c?c._v:0}function SUM(){var s=0;for(var i=0;i<arguments.length;i++)s+=arguments[i];return s}function ROUND(a,b){var p=Math.pow(10,b||0);return Math.round(a*p)/p}'+
+    'function paint(c,x){var s=fmt(c,x),t=c.querySelector("input");if(t){if(document.activeElement!==t)t.value=s}else c.textContent=s;c.classList.toggle("neg",x<0&&!c.dataset.plain&&!c.classList.contains("chk"));if(c.classList.contains("chk"))c.classList.toggle("bad",Math.abs(x)>=5e-7)}'+
+    'function calc(){for(var k=0;k<list.length+1;k++){var ch=false;list.forEach(function(c){if(!c._fn)return;var x;try{x=c._fn(v,SUM,ROUND)}catch(e){return}if(isFinite(x)&&Math.abs(x-c._v)>1e-9){c._v=x;ch=true}});if(!ch)break}'+
+    'list.forEach(function(c){paint(c,c._v);if(c.classList.contains("calc")||c.classList.contains("in"))c.classList.toggle("chg",Math.abs(c._v-(+c.dataset.v))>1e-9)})}'+
+    'list.forEach(function(c){var t=c.querySelector("input");if(!t)return;t.addEventListener("input",function(){var x=parse(t.value);if(x!==null){c._v=x;calc()}});t.addEventListener("blur",function(){paint(c,c._v)});t.addEventListener("focus",function(){t.select()})});'+
+    'sec._reset=function(){list.forEach(function(c){c._v=+c.dataset.v});calc()};calc()});'+
+    'document.getElementById("rs").onclick=function(){secs.forEach(function(s){s._reset()})}})();';
+  var doc='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+' — tables</title><style>'+css+'</style></head><body><table class="pgw"><thead><tr><td></td></tr></thead><tbody><tr><td>'+
+    '<header><div class="hd"><span class="br"><b>START TIME</b><i>ASHRAF FATHY</i></span><small>CMA '+esc(PART)+' · '+esc(SECT)+' · exported '+new Date().toLocaleDateString('en-GB')+'</small><h1>'+esc(title)+'</h1></div><button id="rs" type="button">Reset all figures</button><button type="button" onclick="window.print()">Print</button></header>'+nav+
+    '<main>'+(live?'<div class="hint">Yellow cells are the inputs: change one and every total that depends on it updates. Cells with an amber frame are the ones that differ from the slide.</div>':'')+secs.join('')+'</main></td></tr></tbody><tfoot><tr><td></td></tr></tfoot></table><script>'+js+'<\/script></body></html>';
+  var blob=new Blob([doc],{type:'text/html;charset=utf-8'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='START-TIME-'+fname+'.html';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000);
+  ST.modal('Export tables',el('div','fb ok','<b class="v">Done.</b>Your download should start now ('+esc(a.download)+').'))}
+/* one button for both: the choice appears when it is pressed */
+function exportChoice(groups,title,fname){
+  var w=el('div','','<p>Every table of the selection, with live formulas: change a yellow figure and the totals follow.</p>'),
+      bx=el('button','btn pri','Excel (.xlsx)'),bh=el('button','btn','HTML — interactive page');bh.style.marginInlineStart='8px';
+  bx.onclick=function(){exportTables(groups,title,fname)};bh.onclick=function(){exportHTML(groups,title,fname)};
+  w.appendChild(bx);w.appendChild(bh);ST.modal('Export tables',w)}
+ST.exportTables=exportTables;ST.exportHTML=exportHTML;ST.exportChoice=exportChoice;
 })();

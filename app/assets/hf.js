@@ -95,7 +95,7 @@ function apply(){
   /* the small line: academy · instructor · part · section */
   if(sm&&(c['h.academy']||c['h.instructor']||c['h.partsec'])){
     var ps=O.small.replace(/^ASHRAF FATHY · /,''),parts=[];
-    [['h.academy','START TIME ACADEMY'],['h.instructor','ASHRAF FATHY'],['h.partsec',ps]].forEach(function(x){var y=get(x[0]);if(!site(y))return;
+    [['h.academy','START TIME'],['h.instructor','ASHRAF FATHY'],['h.partsec',ps]].forEach(function(x){var y=get(x[0]);if(!site(y))return;
       var h=html(y,x[1]);if(!h)return;if(y.p!=='s')slot(y.p).insertAdjacentHTML('beforeend',h);else parts.push(h)});
     sm.innerHTML=parts.join(' · ');sm.hidden=!parts.length}
   /* date and time, second logo */
@@ -129,7 +129,7 @@ function printHead(part,sect,run){
   if(print(lg)){if(isImg(lg.t))put(lg,'<div class="sh-logo hf-logo hfz-'+lg.z+'"><img class="hf-img" src="'+esc(imgUrl(lg.t))+'" alt="" onerror="this.parentNode.className=\'sh-logo\';this.parentNode.textContent=\'ST\'"></div>');
     else put(lg,'<div class="sh-logo hfz-'+lg.z+'">'+esc((lg.t||'ST').slice(0,4))+'</div>')}
   var bl=[],sl=[];
-  [['h.title','START TIME — CMA'],['h.academy','START TIME ACADEMY']].forEach(function(x){var y=get(x[0]);if(!print(y))return;var h=html(y,x[1]);if(y.p!=='s')put(y,h);else if(h)bl.push(h)});
+  [['h.title','START TIME — CMA'],['h.academy','START TIME']].forEach(function(x){var y=get(x[0]);if(!print(y))return;var h=html(y,x[1]);if(y.p!=='s')put(y,h);else if(h)bl.push(h)});
   [['h.instructor','ASHRAF FATHY'],['h.partsec','CMA '+part+' · '+sect]].forEach(function(x){var y=get(x[0]);if(!print(y))return;var h=html(y,x[1]);if(y.p!=='s')put(y,h);else if(h)sl.push(h)});
   if(bl.length||sl.length)cols.s.splice(print(lg)&&lg.p==='s'?1:0,0,'<div class="sh-brand">'+(bl.length?'<b>'+bl.join(' — ')+'</b>':'')+(sl.length?'<span>'+sl.join(' · ')+'</span>':'')+'</div>');
   var d=new Date();
@@ -144,7 +144,7 @@ function printFoot(who,stu){
   var wl=[];[['f.name',who.name],['f.email',who.email],['f.mobile',who.mobile]].forEach(function(x){var y=get(x[0]);if(print(y)&&x[1])wl.push({y:y,v:x[1]})});
   var line=wl.map(function(x){return x.v}).join(' · ');
   var acad=get('h.academy'),ins=get('h.instructor');
-  var whoTxt=line?(stu?'Prepared for ':'Printed by ')+line:(acad.t||'START TIME ACADEMY')+' — '+(ins.t||'ASHRAF FATHY');
+  var whoTxt=line?(stu?'Prepared for ':'Printed by ')+line:(acad.t||'START TIME')+' — '+(ins.t||'ASHRAF FATHY');
   var w0=wl[0]?wl[0].y:get('f.name');
   put(w0,'<span class="sh-who hfz-'+w0.z+'">'+esc(whoTxt)+'</span>');
   var cp=get('f.copy');if(print(cp)&&stu)put(cp,'<span class="sh-pc hfz-'+cp.z+'">'+esc(cp.t||'Personal copy — not for sharing')+'</span>');

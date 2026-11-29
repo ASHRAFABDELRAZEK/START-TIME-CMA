@@ -10,7 +10,8 @@ var TABS=[
   {id:'questions',label:'Question stats',perm:['progressReport']},
   {id:'log',label:'Activity log',perm:['auditLog']},
   {id:'settings',label:'Reading time',perm:['readTime']},
-  {id:'team',label:'My team',perm:['assignStaff']}
+  {id:'team',label:'My team',perm:['assignStaff']},
+  {id:'exams',label:'Exams',perm:['exams']}   // teacher exams (assets/exam.js, owner 24 Nov 2026)
 ];
 function allowed(t){return t.perm.some(function(k){return ST.canStaff(k)})}
 ST.staffTabs=function(){return ST.role==='trainer'?TABS.filter(allowed):[]};
@@ -92,7 +93,7 @@ ST.staffView=function(tab){
   tabs.forEach(function(t){var a=el('a','btn'+(t===cur?' pri':''),esc(t.label));a.href='#/staff/'+t.id;nav.appendChild(a)});
   page.appendChild(nav);
   var body=el('div','stf-b');page.appendChild(body);app.appendChild(page);window.scrollTo(0,0);
-  ({register:register,find:find,progress:progress,questions:qstats,log:logView,settings:settingsView,team:team})[cur.id](body);
+  ({register:register,find:find,progress:progress,questions:qstats,log:logView,settings:settingsView,team:team,exams:function(b){if(ST.examsTab)ST.examsTab(b)}})[cur.id](body);
 };
 
 /* ---------- register ---------- */
@@ -186,7 +187,7 @@ function readCells(r){var p=String(r.read||'').split('/'),rd=parseInt(p[0],10),c
   if(isNaN(rd))return '<td>'+esc(r.read)+'</td><td></td>';
   return '<td>'+Math.max(0,rd-m)+(cn?' / '+esc(cn):'')+'</td><td>'+(m?'<b class="bad-t">'+m+'</b>':'0')+'</td>'}
 function progress(b){
-  b.innerHTML='<section class="stf-card"><h2>Progress report</h2><div class="row stf-search"><select class="sel-in" id="prG" aria-label="Group"><option value="">All groups</option></select>'+(ST.canStaff('excel')?'<button class="btn" id="prX">Excel</button>':'')+'</div><div id="prK"></div><div id="prMsg" role="alert"><div class="fb">Loading…</div></div><div class="tw" id="prT"></div></section>';
+  b.innerHTML='<section class="stf-card"><h2>Progress report</h2><div class="row stf-search"><select class="sel-in" id="prG" aria-label="Group"><option value="">All groups</option></select>'+(ST.canStaff('excel')?'<button class="btn" id="prX">Export tables</button>':'')+'</div><div id="prK"></div><div id="prMsg" role="alert"><div class="fb">Loading…</div></div><div class="tw" id="prT"></div></section>';
   var out=$('#prMsg',b),box=$('#prT',b),rows=[],kst={};
   var band=function(v){return v===''||v==null?'No practice yet':v>=75?'Ready (75%+)':v>=50?'Getting there (50–74%)':'Not ready (under 50%)'};
   function draw(){var list=rows;
@@ -197,7 +198,7 @@ function progress(b){
   function load(){msg(out,'Loading…');call('report',{group:gsel.value}).then(function(r){if(!r.ok){msg(out,r.error,true);return}rows=r.rows||[];if(r.groups&&!GROUPS){GROUPS=r.groups;gsel.innerHTML=gOpts(gsel.value,'All groups')}draw()}).catch(function(e){msg(out,e.message,true)})}
   groupsReady().then(function(){gsel.innerHTML=gOpts(gsel.value,'All groups')});
   gsel.onchange=load;load();
-  if($('#prX',b))$('#prX',b).onclick=function(){var t=$('table.t',box);if(t&&ST.exportTables)ST.exportTables([{h:'Student progress',tables:[t]}],'Student progress','student-progress')};
+  if($('#prX',b))$('#prX',b).onclick=function(){var t=$('table.t',box);if(t&&ST.exportChoice)ST.exportChoice([{h:'Student progress',tables:[t]}],'Student progress','student-progress')};
 }
 
 /* ---------- reading time (Settings → Seconds to count a slide as read) ---------- */
@@ -219,7 +220,7 @@ function settingsView(b){
 function qstats(b){
   b.innerHTML='<section class="stf-card"><h2>Question stats</h2><p class="note">For every practice question: how many students answered it, how many have it <b>right now</b> (their latest answer), their average time (exam pace: 1:48 a multiple-choice question), the <b>most common wrong answer</b> — the confusion to explain in the next lecture — and, from 8 students, the <b>discrimination</b>: right answers among the strongest 27% minus the weakest 27%. 0.30 or more separates well; under 0.10 needs a look; below 0 usually means the key or the wording is off. The hardest come first.</p>'+
     '<div class="row stf-search"><select class="sel-in" id="qsG" aria-label="Group"><option value="">All groups</option></select><select class="sel-in" id="qsT" aria-label="Topic"><option value="">All topics</option></select>'+
-    '<label class="ck" style="margin:0"><input type="checkbox" id="qsMin" checked><span>Only questions 3+ students answered</span></label>'+(ST.canStaff('excel')?'<button class="btn" id="qsX">Excel</button>':'')+'</div>'+
+    '<label class="ck" style="margin:0"><input type="checkbox" id="qsMin" checked><span>Only questions 3+ students answered</span></label>'+(ST.canStaff('excel')?'<button class="btn" id="qsX">Export tables</button>':'')+'</div>'+
     '<div id="qsK"></div><div id="qsMsg" role="alert"><div class="fb">Loading…</div></div><div class="tw" id="qsT2"></div></section>';
   var out=$('#qsMsg',b),box=$('#qsT2',b),gsel=$('#qsG',b),tsel=$('#qsT',b),data=null,map={},kst={};
   ST.topics.forEach(function(t){if(t.soon)return;var n=0;t.slides.forEach(function(s,i){if(!ST.isPractice(s))return;n++;map[ST.slideKey(t,i)]={t:t,i:i,s:s,n:n}})});
@@ -249,7 +250,7 @@ function qstats(b){
     call('qstats',{group:gsel.value}).then(function(r){if(!r.ok){msg(out,r.error,true);return}data=r;if(r.groups&&!GROUPS){GROUPS=r.groups;gsel.innerHTML=gOpts(gsel.value,'All groups')}draw()}).catch(function(e){msg(out,e.message,true)})}
   groupsReady().then(function(){gsel.innerHTML=gOpts(gsel.value,'All groups')});
   gsel.onchange=load;tsel.onchange=draw;$('#qsMin',b).onchange=draw;load();
-  if($('#qsX',b))$('#qsX',b).onclick=function(){var t=$('table.t',box);if(t&&ST.exportTables)ST.exportTables([{h:'Question stats',tables:[t]}],'Question stats','question-stats')};
+  if($('#qsX',b))$('#qsX',b).onclick=function(){var t=$('table.t',box);if(t&&ST.exportChoice)ST.exportChoice([{h:'Question stats',tables:[t]}],'Question stats','question-stats')};
 }
 
 /* ---------- my team: give a staff member some of my groups (e.g. my secretary) ---------- */
@@ -278,7 +279,7 @@ function member(p,r){
 /* ---------- activity log ---------- */
 function logView(b){
   b.innerHTML='<section class="stf-card"><h2>Activity log</h2><p class="note">The newest first. Sort by any column, search, or pick a day, a person, a role or a kind of action. The full log is the Audit log sheet.</p>'+
-    '<div class="row stf-search"><select class="sel-in" id="lgN" aria-label="How many actions"><option value="300">The latest 300 actions</option><option value="1000">The latest 1,000</option><option value="3000">The latest 3,000</option></select>'+(ST.canStaff('excel')?'<button class="btn" id="lgX">Excel</button>':'')+'</div>'+
+    '<div class="row stf-search"><select class="sel-in" id="lgN" aria-label="How many actions"><option value="300">The latest 300 actions</option><option value="1000">The latest 1,000</option><option value="3000">The latest 3,000</option></select>'+(ST.canStaff('excel')?'<button class="btn" id="lgX">Export tables</button>':'')+'</div>'+
     '<div id="lgK"></div><div id="lgMsg" role="alert"><div class="fb">Loading…</div></div><div class="tw" id="lgT"></div></section>';
   var out=$('#lgMsg',b),box=$('#lgT',b),ns=$('#lgN',b),kst={};
   var day=function(t){var m=String(t).match(/^(\d{2})\/(\d{2})\/(\d{4})/);return m?m[0]:''};
@@ -291,6 +292,6 @@ function logView(b){
     tableKit($('#lgK',b),$('table.t',box),{ph:'Search: name, code, cell, details…',filters:[{k:'day',l:'Day',all:'Any day',order:newest},{k:'who',l:'Who',all:'Anyone'},{k:'role',l:'Role',all:'Any role'},{k:'act',l:'Action',all:'Any action'}]},kst);
   }).catch(function(e){msg(out,e.message,true)})}
   ns.onchange=load;load();
-  if($('#lgX',b))$('#lgX',b).onclick=function(){var t=$('table.t',box);if(t&&ST.exportTables)ST.exportTables([{h:'Activity log',tables:[t]}],'Activity log','activity-log')};
+  if($('#lgX',b))$('#lgX',b).onclick=function(){var t=$('table.t',box);if(t&&ST.exportChoice)ST.exportChoice([{h:'Activity log',tables:[t]}],'Activity log','activity-log')};
 }
 })();
