@@ -15,6 +15,9 @@ var IC={
  print:SVG('<path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"/><path d="M7 14h10v6H7z"/>'),
  timer:SVG('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>'),
  record:SVG('<circle cx="12" cy="12" r="6" fill="currentColor" stroke="none"/>'),
+ play:SVG('<path d="M7 5l12 7-12 7z" fill="currentColor"/>'),
+ pause:SVG('<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>'),
+ lang:SVG('<path d="M4 5h7"/><path d="M9 3v2c0 4.4-2.2 8-5 8"/><path d="M5 9c0 2.1 2.9 3.9 6.7 4"/><path d="M12 20l4-9 4 9"/><path d="M19.1 18h-6.2"/>'),
  more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg>',
  screen:SVG('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
  focus:SVG('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2.5"/>')
@@ -22,7 +25,7 @@ var IC={
 /* [id, label, hint, icon]. 'translate' shows a T (owner 26 Oct 2026); what it does is chosen in Settings → Translate. */
 var TOOLS=[
  ['listen','Listen','Reads the slide aloud. The play controls show only while it reads (K)',IC.listen],
- ['translate','Translate (T)','Key terms, key terms + hard words, or the whole slide: choose in Settings',null],
+ ['translate','Translate (T)','Key terms, key terms + hard words, or the whole slide: choose in Settings',IC.lang],
  ['calc','Calculator','Only on slides with numbers',IC.calc],
  ['tables','PV / FV tables','Only on present / future value slides',IC.tables],
  ['outline','Slide list','Go to any slide (G)',ICON.list],
@@ -83,6 +86,35 @@ function paintPx(b,id,orig){var on=false;
   else if(id==='answer')on=/Hide/.test(orig.textContent||'');
   else if(id==='record')on=orig.classList&&orig.classList.contains('on');
   b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',on?'true':'false')}
+/* ---------- the bottom bar: audio on the left, Translate and ⋯ on the right (owner 07 Dec 2026) ----------
+   The speaker switches listening on or off (off = stop). While it is on, play / pause and the speed sit next to it.
+   They drive the slide's own Listen controls (speak.js), which stay in the page but hidden. On a very narrow phone the speed moves under ⋯. */
+function bottom(d,sec,row,items,mb){
+  var nav=$('.dk-nav',d),L=nav&&$('.nv-l',nav),R=nav&&$('.nv-r',nav);if(!nav||!L||!R)return;
+  var bar=$('.tts-bar',sec),lp=$('.ui-px.ui-listen',row);if(lp)lp.parentNode.removeChild(lp);   // the speaker below replaces Listen on the row
+  var tb=bar&&$('.tts-b',bar),sb=bar&&$('.tts-s',bar),rs=bar&&$('.tts-r',bar);
+  if(tb&&rs&&place('listen')!=='off'){
+    for(var i=items.length-1;i>=0;i--)if(items[i][0]==='listen')items.splice(i,1);
+    sec.classList.add('nv-on');
+    var spk=el('button','ib nv-b nv-spk',IC.listen),pp=el('button','ib nv-b nv-pp'),spd=el('label','nv-spd'),lab=el('span','nv-spl');
+    spk.type='button';pp.type='button';spd.appendChild(lab);spd.appendChild(rs);spd.title='Reading speed';
+    L.appendChild(spk);L.appendChild(pp);L.appendChild(spd);
+    var act=function(){return bar.classList.contains('playing')||bar.classList.contains('paused')};
+    var paint=function(){var a=act(),pl=bar.classList.contains('playing');
+      spk.classList.toggle('on',a);spk.setAttribute('aria-pressed',a?'true':'false');
+      spk.title=a?'Turn listening off (Shift+K)':'Listen (K), then tap any sentence to start there';spk.setAttribute('aria-label',a?'Disable narration':'Enable narration');
+      pp.hidden=spd.hidden=!a;pp.innerHTML=pl?IC.pause:IC.play;pp.title=pl?'Pause (K)':'Resume (K)';pp.setAttribute('aria-label',pl?'Pause':'Resume');
+      var o=rs.options[rs.selectedIndex];lab.textContent=o?o.text.replace(/\s*·.*$/,''):''};
+    spk.onclick=function(){if(act()){if(sb)sb.click()}else tb.click()};
+    pp.onclick=function(){tb.click()};
+    rs.addEventListener('change',paint);
+    try{new MutationObserver(paint).observe(bar,{attributes:true,attributeFilter:['class']})}catch(e){}
+    paint();
+    /* under 350 px the speed chip is hidden; ⋯ then offers "Reading speed" that steps to the next speed */
+    items.push(['speed',rs]);
+  }
+  R.appendChild(row);
+}
 function build(d){
   var C=ctrls(d);if(!C)return;var sec=C.sec,meta=$('.s-meta',sec);if(!meta)return;
   var exq=d.classList.contains('exq'),set=exq||d.classList.contains('mixq'),row=el('div','s-tools'),items=[];row.setAttribute('role','toolbar');row.setAttribute('aria-label','Slide tools');
@@ -99,6 +131,7 @@ function build(d){
   var mb=el('button','ib ui-more',IC.more);mb.type='button';mb.title='More tools';mb.setAttribute('aria-label','More tools');mb.setAttribute('aria-haspopup','menu');mb.setAttribute('aria-expanded','false');
   mb.onclick=function(e){e.stopPropagation();if(menu&&menuFor===mb){closeMenu();return}openMenu(mb,items,d)};
   row.appendChild(mb);meta.appendChild(row);sec.classList.add('ui-man');
+  bottom(d,sec,row,items,mb);
   /* keep the proxies in step with the originals (Listen playing, the translation open, the answer shown) */
   try{new MutationObserver(function(){$$('.ui-px',row).forEach(function(b){var id=(b.className.match(/ui-(listen|translate|answer|record)/)||[])[1];if(id&&C.c[id])paintPx(b,id,C.c[id])})})
     .observe(sec,{subtree:true,attributes:true,childList:true,characterData:true,attributeFilter:['class','aria-expanded']})}catch(e){}
@@ -107,7 +140,10 @@ function openMenu(btn,items,d){closeMenu();menuFor=btn;btn.setAttribute('aria-ex
   var m=el('div','s-menu');m.setAttribute('role','menu');m.setAttribute('aria-label','More tools');
   var add=function(icon,label,hint,fn,cls){var b=el('button','s-mi'+(cls?' '+cls:''),'<span class="s-mi-i">'+(icon||'<span class="ui-ar ui-t">T</span>')+'</span><span><b>'+esc(label)+'</b>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</span>');
     b.type='button';b.setAttribute('role','menuitem');b.onclick=function(e){e.stopPropagation();closeMenu();fn()};m.appendChild(b);return b};
-  items.forEach(function(it){var x=LABEL[it[0]],o=it[1],lab=x[1],hint=x[2];
+  items.forEach(function(it){
+    if(it[0]==='speed'){if(window.innerWidth>=350)return;var rs=it[1],o0=rs.options[rs.selectedIndex];
+      add(IC.play,'Reading speed: '+(o0?o0.text.replace(/\s*·.*$/,''):''),'Tap to step to the next speed',function(){rs.selectedIndex=(rs.selectedIndex+1)%rs.options.length;rs.dispatchEvent(new Event('change'))});return}
+    var x=LABEL[it[0]],o=it[1],lab=x[1],hint=x[2];
     if(it[0]==='listen'){var tb=o.closest('.tts-bar');var st=tb&&tb.classList.contains('playing')?'Pause':tb&&tb.classList.contains('paused')?'Resume':'';if(st)lab=st+' reading'}
     if(it[0]==='translate'&&o.getAttribute('aria-expanded')==='true')lab='Hide the translation';
     if(it[0]==='answer'&&/Hide/.test(o.textContent||''))lab='Hide the answer';

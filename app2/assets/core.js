@@ -866,7 +866,9 @@ function deck(tid,idx){
   if(exq){d.classList.add('exq');$('h1',top).insertAdjacentHTML('afterend','<h1 class="mx-t">Exam set<small>The answers and explanations come at the end</small></h1>')}
   var sec=el('section','slide');sec.setAttribute('aria-live','polite');
   var kind=isPractice(s)?(inB&&si<0?'QUESTION BANK':'PRACTICE'):(s.t==='x'?'CONCEPT':'INTERACTIVE');
-  sec.innerHTML='<div class="s-meta"><span class="s-kind">'+kind+' <span id="stStat" data-k="'+esc(k)+'"></span></span><span class="chips">'+losChip(s)+'</span></div>'+(s.h?'<h2>'+s.h+'</h2>':'');
+  /* a heading that starts with "Scenario:" shows the rest as the title, and the badge says SCENARIO, so the type is said once (owner 07 Dec 2026); the lesson text itself is not touched */
+  var hh=s.h;if(hh&&/^\s*Scenario\s*:\s*\S/i.test(hh)){hh=hh.replace(/^\s*Scenario\s*:\s*/i,'');if(kind==='CONCEPT')kind='SCENARIO'}
+  sec.innerHTML='<div class="s-meta"><span class="s-kind">'+kind+' <span id="stStat" data-k="'+esc(k)+'"></span></span><span class="chips">'+losChip(s)+'</span></div>'+(hh?'<h2>'+hh+'</h2>':'');
   paintStat($('#stStat',sec),k,isPractice(s));
   var cs=s.case&&t.cases&&t.cases[s.case];
   if(cs){var cx=el('details','case-x');if(window.innerWidth>=760)cx.open=true;cx.innerHTML='<summary><span class="case-t">Case</span>'+esc(cs.h)+'</summary><div class="case-b">'+cs.body+'</div>';sec.appendChild(cx)}
@@ -891,6 +893,12 @@ function deck(tid,idx){
   var mid=el('button','mid','<span>'+(si>=0?'<span class="mq">Question </span>'+(si+1)+' / '+rv0.a.length:inB?'Bank '+(idx-nL+1)+' / '+(n-nL):(idx+1)+' / '+nL)+'</span>'+ICON.list);mid.type='button';mid.title=si>=0?'Every question in this set (G)':'Go to a slide (G, or type its number and Enter)';mid.setAttribute('aria-label',si>=0?'Every question in this set':'Go to a slide');mid.onclick=function(){if(si>=0)setGrid(revGet()||rv0,si);else toc(t)};
   nav.appendChild(pv);nav.appendChild(mid);nav.appendChild(nx);
   if(si>=0&&si+1<rv0.a.length){var eb=el('button','btn dk-end','End');eb.type='button';eb.title='End the set now and see the result';eb.setAttribute('aria-label','End the set now and see the result');eb.onclick=function(){setEnd(revGet()||rv0)};nav.insertBefore(eb,nx);nav.classList.add('has-end')}   // End sits with the pager (owner 23 Nov 2026)
+  /* the bottom bar in three slots (owner 07 Dec 2026): left = audio (ui.js fills it), middle = ‹ 1 / 14 ›, right = Translate and ⋯ (ui.js).
+     Previous is an arrow; Next too, unless its label says something else (Next topic, Finish, Back to the questions) */
+  (function(){var l=el('div','nv-l'),c=el('div','nv-c'),r=el('div','nv-r');while(nav.firstChild)c.appendChild(nav.firstChild);
+    nav.appendChild(l);nav.appendChild(c);nav.appendChild(r);nav.classList.add('nv');
+    pv.classList.add('nv-ar');pv.setAttribute('aria-label','Previous');pv.title='Previous';
+    var lb=(nx.textContent||'').trim();nx.setAttribute('aria-label',lb);nx.title=lb;if(lb==='Next')nx.classList.add('nv-ar')})();
   d.appendChild(nav);app.appendChild(d);
   if(ST.deckDone)try{ST.deckDone(d,t,s,idx)}catch(e){console.error(e)}   // ui.js: the slide's tool row
   window.scrollTo(0,0);
