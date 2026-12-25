@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>START TIME ACADEMY - Exam</title>
+<style>
+:root{--navy:#112240;--ink:#0b1730;--gold:#C9A227;--gd:#8A6D12;--teal:#0F766E;--red:#B42318;--line:#D5DBE5;--mut:#5A6577;--bg:#F3F5F9;--sel:#E8F1F0}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans","IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff}
+.top .in{max-width:760px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.brand{font-weight:700;letter-spacing:.02em}.brand i{font-style:normal;color:var(--gold)}
+.sp{flex:1}.clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.15rem;min-width:4.6em;text-align:center}.clock.low{color:#FFD66B}
+.lang{background:none;border:1px solid #ffffff66;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer}
+main{max-width:760px;margin:auto;padding:18px 16px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+h1{font-size:1.45rem;line-height:1.3;margin:.1em 0 .3em}h2{font-size:1.1rem;margin:0 0 .5em}
+.mut{color:var(--mut)}.sm{font-size:.9rem}
+label.f{display:block;margin:12px 0 4px;font-weight:600}
+input[type=text],input[type=tel],select{width:100%;min-height:46px;border:1px solid #AEB8C8;border-radius:9px;padding:8px 12px;background:#fff}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #C9A22788;outline-offset:1px}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 20px;border-radius:9px;border:1px solid var(--navy);background:#fff;font-weight:600;cursor:pointer}
+.b.main{background:var(--navy);color:#fff}.b[disabled]{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row.end{justify-content:space-between;margin-top:16px}
+.err{color:var(--red);font-weight:600;margin:10px 0 0}
+.en{direction:ltr;text-align:left}
+.stem{font-size:1.06rem;margin:0 0 12px;white-space:pre-line}
+.op{display:flex;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:0 0 9px;border:1px solid #BFC8D6;border-radius:10px;background:#fff;cursor:pointer;align-items:flex-start}
+.op .k{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid #8C98AC;display:grid;place-items:center;font-weight:700;font-size:.88rem}
+.op.on{border-color:var(--teal);background:var(--sel);box-shadow:inset 0 0 0 1px var(--teal)}.op.on .k{background:var(--teal);border-color:var(--teal);color:#fff}
+.op.right{border-color:var(--teal);background:#E9F5F3}.op.wrong{border-color:var(--red);background:#FDF0EE}
+.tw{overflow-x:auto;margin:0 0 14px}table{border-collapse:collapse;width:100%;font-size:.95rem}td,th{border:1px solid var(--line);padding:6px 10px;text-align:right;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}th{background:#EAEEF5}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px;background:#FBFCFE}summary{font-weight:700;cursor:pointer}
+.fl{display:grid;gap:10px}.fl .r{display:grid;grid-template-columns:1fr minmax(130px,220px);gap:10px;align-items:center}
+.sent select{display:inline-block;width:auto;max-width:100%;margin:3px 2px}
+.big{font-size:3rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.bar{height:9px;border-radius:5px;background:#E3E8F0;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}.bar i.lo{background:var(--red)}
+.les{display:grid;gap:12px}.les .h{display:flex;justify-content:space-between;gap:10px;font-size:.95rem;margin-bottom:4px}
+.why{border-inline-start:3px solid var(--gold);padding:2px 12px;margin:10px 0 0}
+.wait{display:flex;gap:12px;align-items:center}.wait i{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--navy);animation:s 1s linear infinite}@keyframes s{to{transform:rotate(1turn)}}
+@media(max-width:480px){.fl .r{grid-template-columns:1fr}.b{padding:8px 16px}main{padding:14px 12px 60px}.card{padding:15px}}
+@media(prefers-reduced-motion:reduce){.wait i{animation:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><span class="brand">START <i>TIME</i> ACADEMY</span><span class="sp"></span><span class="clock" id="clock" role="timer"></span><button class="lang" id="lang" type="button"></button></div></header>
+<main id="m"></main>
+<script>
+var BOOT=null,EXEC='https://script.google.com/macros/s/AKfycbztrhSKdueZmAVRgs5gBWCkrgK2KTahy8XFSBOB_X8JshH2JywIDr-6-AE8XRcmnzlDOQ/exec';
+var TX={en:{lang:'العربية',exam:'Exam',part:'CMA Part',q:'questions',cs:'one case',cs2:'two cases',days:'days',hw:'Homework, Lecture',r5:'You have {n} days from the moment you press Start. You can close the page and come back from the same device.',r4:'Like the real exam: use up to 3 hours for the questions and 1 hour for the cases.',min:'minutes',name:'Full name',con:'Mobile number or email',code:'Student code',group:'Group',pick:'Choose from the list',start:'Start the exam',r1:'The clock starts when you press Start. It keeps running if you close the page, and you can come back to the same exam from the same device.',r2:'A wrong answer costs nothing, so answer every question.',r3:'You may use a calculator and paper.',next:'Next',prev:'Previous',of:'of',ques:'Question',cas:'Case',go:'Go to',done:'answered',no:'not answered',flag:'Come back to this one',fin:'Review and submit',sub:'Submit my answers',left:'You have not answered:',all:'You have answered everything.',back:'Back to the questions',sending:'Sending your answers…',load:'Opening the exam…',retry:'Try again',net:'The internet connection dropped. Your answers are safe on this device. Press Try again.',score:'Your score',right:'Questions right',cp:'Case points',used:'Time used',by:'Score by lesson',rev:'Lessons to review',thanks:'Your answers have been received',nores:'Your instructor will tell you your result.',ans:'Answers',yours:'Your answer',correct:'Correct answer',why:'Why',none:'You did not answer this one.',cont:'Continue my exam',scen:'Read the case',sel:'Choose',up:'Time is up. Your answers were sent.',list:'Choose your exam',open:'Open',noopen:'No exam is open now.',few:'Less than 5 minutes left',ok1:'You reached the target.',ok0:'You are below the target.',pos:'Place'},
+ar:{lang:'English',exam:'امتحان',part:'CMA الجزء',q:'سؤالًا',cs:'حالة واحدة',cs2:'حالتان',days:'أيام',hw:'واجب المحاضرة',r5:'أمامك {n} أيام من لحظة الضغط على «ابدأ». ويمكنك إغلاق الصفحة والرجوع إليها من الجهاز نفسه.',r4:'مثل الامتحان الحقيقي: 3 ساعات للأسئلة بحد أقصى وساعة للحالتين.',min:'دقيقة',name:'الاسم بالكامل',con:'رقم الموبايل أو البريد الإلكتروني',code:'كود الطالب',group:'المجموعة',pick:'اختر من القائمة',start:'ابدأ الامتحان',r1:'يبدأ الوقت عند الضغط على «ابدأ»، ويستمر حتى لو أغلقت الصفحة. ويمكنك الرجوع إلى الامتحان نفسه من الجهاز نفسه.',r2:'الإجابة الخاطئة لا تخصم درجات، فأجب عن كل الأسئلة.',r3:'يمكنك استعمال آلة حاسبة وورقة.',next:'التالي',prev:'السابق',of:'من',ques:'السؤال',cas:'الحالة',go:'اذهب إلى',done:'تمت الإجابة',no:'بدون إجابة',flag:'سأرجع إلى هذا السؤال',fin:'مراجعة وتسليم',sub:'سلّم إجاباتي',left:'لم تُجب عن:',all:'أجبت عن كل الأسئلة.',back:'الرجوع إلى الأسئلة',sending:'جارٍ إرسال إجاباتك…',load:'جارٍ فتح الامتحان…',retry:'حاول مرة أخرى',net:'انقطع الاتصال بالإنترنت. إجاباتك محفوظة على هذا الجهاز. اضغط «حاول مرة أخرى».',score:'درجتك',right:'الأسئلة الصحيحة',cp:'درجات الحالة',used:'الوقت المستخدم',by:'الدرجة في كل درس',rev:'دروس تحتاج إلى مراجعة',thanks:'وصلت إجاباتك',nores:'سيخبرك المدرس بنتيجتك.',ans:'الإجابات',yours:'إجابتك',correct:'الإجابة الصحيحة',why:'السبب',none:'لم تُجب عن هذا السؤال.',cont:'أكمل امتحاني',scen:'اقرأ الحالة',sel:'اختر',up:'انتهى الوقت وتم إرسال إجاباتك.',list:'اختر امتحانك',open:'افتح',noopen:'لا يوجد امتحان مفتوح الآن.',few:'باقي أقل من 5 دقائق',ok1:'وصلت إلى الهدف.',ok0:'لم تصل إلى الهدف بعد.',pos:'الترتيب'}};
+var mem={};function get(k){try{return JSON.parse(localStorage.getItem('stx:'+k))}catch(e){return mem[k]||null}}function put(k,v){mem[k]=v;try{v===null?localStorage.removeItem('stx:'+k):localStorage.setItem('stx:'+k,JSON.stringify(v))}catch(e){}}
+var L=get('lang')||'en',M=document.getElementById('m'),X=null,cur=0,tick=0,view=null;function t(k){return TX[L][k]}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function md(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')}
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild}
+function api(f,a,ok,no){fetch(EXEC,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({f:f,a:a})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(r){if(r&&r.fail)throw 0;return r}).then(ok,no)}
+function show(h){M.innerHTML=h;window.scrollTo(0,0)}
+function wait(k){show('<div class="card wait"><i></i><span>'+t(k)+'</span></div>')}
+function setLang(){document.documentElement.lang=L;document.documentElement.dir=L==='ar'?'rtl':'ltr';document.getElementById('lang').textContent=t('lang')}
+document.getElementById('lang').onclick=function(){L=L==='en'?'ar':'en';put('lang',L);setLang();if(view)view()};
+function table(s){var r=String(s||'').split('\n').filter(function(x){return x.trim().charAt(0)==='|'}).filter(function(x){return!/^\|[\s:|\-]+\|$/.test(x)});if(!r.length)return'';return'<div class="tw en"><table>'+r.map(function(x,i){var c=x.trim().replace(/^\||\|$/g,'').split('|');return'<tr>'+c.map(function(y){var g=i?'td':'th';return'<'+g+'>'+md(y.trim())+'</'+g+'>'}).join('')+'</tr>'}).join('')+'</table></div>'}
+/* ---------- start ---------- */
+function home(){view=home;
+  if(BOOT.closed)return show('<div class="card"><h1>'+esc(BOOT.closed)+'</h1></div>');
+  if(BOOT.list)return listView();
+  var s=get('run:'+BOOT.id),w=get('who')||{},live=s&&!s.sent&&Date.now()<s.end+36e5;
+  show('<div class="card"><p class="mut" style="margin:0">'+t('part')+' '+esc(BOOT.part)+'</p><h1 class="en">'+esc(BOOT.section)+'</h1><p><b>'+t(BOOT.hw?'hw':'exam')+' '+esc(BOOT.exam)+'</b> <span class="mut">&nbsp; '+BOOT.n+' '+t('q')+(BOOT.hw?'':(BOOT.dg?'':' + '+t(BOOT.mock?'cs2':'cs'))+', '+BOOT.minutes+' '+t('min'))+'</span></p>'+
+  (live?'<button class="b main" id="c">'+t('cont')+'</button>':
+  '<label class="f" for="n">'+t('name')+'</label><input id="n" type="text" autocomplete="name" value="'+esc(w.name)+'"><label class="f" for="p">'+t('con')+'</label><input id="p" type="text" autocomplete="tel" value="'+esc(w.contact)+'">'+
+  (BOOT.listed?'<label class="f" for="k">'+t('code')+'</label><input id="k" type="text" value="'+esc(w.code)+'">':'')+
+  (BOOT.groups.length?'<label class="f" for="g">'+t('group')+'</label><select id="g"><option value="">'+t('pick')+'</option>'+BOOT.groups.map(function(g){return'<option'+(g===w.group?' selected':'')+'>'+esc(g)+'</option>'}).join('')+'</select>':'')+
+  '<ul class="sm mut" style="padding-inline-start:1.2em"><li>'+(BOOT.hw?t('r5').replace('{n}',BOOT.minutes/1440):t('r1'))+'</li><li>'+t('r2')+'</li><li>'+t('r3')+'</li>'+(BOOT.mock?'<li>'+t('r4')+'</li>':'')+'</ul><p class="err" id="e" role="alert" hidden></p><button class="b main" id="s">'+t('start')+'</button>')+'</div>');
+  if(live)document.getElementById('c').onclick=function(){X=s;run()};
+  else document.getElementById('s').onclick=function(){var v=function(i){var x=document.getElementById(i);return x?x.value:''},who={name:v('n'),contact:v('p'),code:v('k'),group:v('g')},b=this;put('who',who);b.disabled=true;b.textContent=t('load');
+    var bad=function(m){view=home;home();var e=document.getElementById('e');e.textContent=m;e.hidden=false};
+    api('begin',[BOOT.id,who,BOOT.k],function(r){if(r.error)return bad(r.error);X={token:r.token,end:Date.now()+r.minutes*6e4,min:r.minutes,d:r,a:{q:{},c:[]},f:{},away:0,sent:false};keep();cur=0;run()},function(){bad(t('net'))})}}
+function listView(){var o=BOOT.list,ps=[];o.forEach(function(x){var k=x.part+'|'+x.section;if(ps.indexOf(k)<0)ps.push(k)});
+  if(!o.length)return show('<div class="card"><h1>'+t('noopen')+'</h1></div>');
+  show('<div class="card"><h1>'+t('list')+'</h1><select id="a" class="en"><option value="">'+t('pick')+'</option>'+ps.map(function(k){return'<optgroup label="Part '+esc(k.split('|')[0])+' - '+esc(k.split('|')[1])+'">'+o.filter(function(x){return x.part+'|'+x.section===k}).map(function(x){return'<option value="'+x.id+'">'+(/^H/.test(x.id)?'Lecture ':'Exam ')+esc(x.exam)+(x.minutes<1440?' ('+x.minutes+' min)':'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select><p></p><button class="b main" id="o">'+t('open')+'</button></div>');
+  document.getElementById('o').onclick=function(){var i=document.getElementById('a').value;if(!i)return;wait('load');api('info',[i,(BOOT.list.filter(function(x){return x.id===i})[0]||{}).k],function(r){BOOT=r;home()},function(){home()})}}
+function keep(){put('run:'+X.d.id,X)}
+/* ---------- the exam ---------- */
+function total(){return X.d.q.length+(X.d.c?X.d.c.items.length:0)}
+function has(i){if(i<X.d.q.length)return X.a.q[X.d.q[i].k]!==undefined;var a=X.a.c[i-X.d.q.length],it=X.d.c.items[i-X.d.q.length];if(a===undefined||a===null||a==='')return false;if(Array.isArray(a))return a.some(function(x){return x!==''&&x!=null});if(typeof a==='object')return Object.keys(a).some(function(k){return a[k]});return true}
+function lab(i){var n=X.d.q.length;if(i<n)return t('ques')+' '+(i+1);var I=X.d.c.items,k=i-n,g=I[k].g||0,f=0;while((I[f].g||0)!==g)f++;return t('cas')+' '+(X.d.c.many.length>1?(g+1)+', '+t('ques')+' ':'')+(k-f+1)}
+function clock(){clearInterval(tick);var c=document.getElementById('clock');function f(){var s=Math.max(0,Math.round((X.end-Date.now())/1000));c.textContent=X.min>=1440?'':Math.floor(s/60)+':'+('0'+s%60).slice(-2);c.className='clock'+(s<300?' low':'');if(s<=0){clearInterval(tick);send(true)}}f();tick=setInterval(f,500)}
+document.addEventListener('visibilitychange',function(){if(document.hidden&&X&&!X.sent){X.away++;keep()}});
+function run(){clock();draw()}
+function draw(){view=draw;var n=total(),i=cur,Q=X.d.q,h='<div class="card"><div class="row" style="margin-bottom:14px"><select id="j" aria-label="'+t('go')+'" style="flex:1;min-width:190px">';
+  for(var z=0;z<n;z++)h+='<option value="'+z+'"'+(z===i?' selected':'')+'>'+lab(z)+(z<Q.length?' '+t('of')+' '+Q.length:'')+' - '+(has(z)?t('done'):t('no'))+(X.f[z]?' ⚑':'')+'</option>';
+  h+='</select></div>';
+  if(i<Q.length){var q=Q[i];h+='<div class="en"><p class="stem">'+md(q.q)+'</p>'+table(q.t)+'<div role="radiogroup">'+q.o.map(function(o,k){var on=X.a.q[q.k]===o.i;return'<button type="button" role="radio" aria-checked="'+on+'" class="op'+(on?' on':'')+'" data-i="'+o.i+'"><span class="k">'+'ABCD'.charAt(k)+'</span><span>'+md(o.t)+'</span></button>'}).join('')+'</div></div>'}
+  else h+=caseHtml(i-Q.length);
+  h+='<label class="row sm" style="margin-top:6px"><input type="checkbox" id="fl"'+(X.f[i]?' checked':'')+'> '+t('flag')+'</label><div class="row end"><button class="b" id="pv"'+(i?'':' disabled')+'>'+t('prev')+'</button><button class="b main" id="nx">'+(i<n-1?t('next'):t('fin'))+'</button></div></div>';show(h);
+  if(i<Q.length)[].forEach.call(M.querySelectorAll('.op'),function(b){b.onclick=function(){X.a.q[Q[i].k]=+b.dataset.i;keep();[].forEach.call(M.querySelectorAll('.op'),function(c){var on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-checked',on)})}});else caseWire(i-Q.length);
+  document.getElementById('j').onchange=function(){cur=+this.value;draw()};document.getElementById('fl').onchange=function(){X.f[i]=this.checked;keep()};
+  document.getElementById('pv').onclick=function(){cur--;draw()};document.getElementById('nx').onclick=function(){if(i<n-1){cur++;draw()}else review()}}
+function sel(id,ops,v){return'<select data-s="'+id+'"><option value="">'+t('sel')+'</option>'+ops.map(function(o){return'<option value="'+esc(o)+'"'+(o===v?' selected':'')+'>'+esc(o)+'</option>'}).join('')+'</select>'}
+function scen(g,open){var c=X.d.c.many[g];return'<details class="en"'+(open?' open':'')+'><summary>'+t('scen')+': '+esc(c.title)+'</summary>'+c.scenario.map(function(p){return'<p>'+md(p)+'</p>'}).join('')+c.exhibits.map(function(e){return'<p><b>'+md(e.title)+'</b></p><div class="tw"><table><tr>'+e.columns.map(function(x){return'<th>'+md(x)+'</th>'}).join('')+'</tr>'+e.rows.map(function(r){return'<tr>'+r.map(function(x){return'<td>'+md(x)+'</td>'}).join('')+'</tr>'}).join('')+'</table></div>'}).join('')+'</details>'}
+function caseHtml(k){var it=X.d.c.items[k],a=X.a.c[k],g=it.g||0,h=scen(g,k===0||(X.d.c.items[k-1].g||0)!==g||!(X.seen||{})[g])+'<div class="en"><p class="stem">'+md(it.stem)+'</p>'+(it.instruction?'<p class="mut sm">'+md(it.instruction)+'</p>':'');X.seen=X.seen||{};X.seen[g]=1;
+  if(it.type==='numeric')h+='<div class="fl">'+it.fields.map(function(f,i){return'<label class="r"><span>'+md(f.label)+(f.unit?' <span class="mut">('+esc(f.unit)+')</span>':'')+'</span><input type="text" inputmode="decimal" data-n="'+i+'" value="'+esc(a&&a[i]!=null?a[i]:'')+'"></label>'}).join('')+'</div>';
+  if(it.type==='dropdown')h+='<p class="sent">'+md(it.sentence).replace(/\{\{(\d+)\}\}/g,function(_,n){return sel(n-1,it.lists[n-1],a&&a[n-1])})+'</p>';
+  if(it.type==='single_choice'||it.type==='multi_select')h+=it.options.map(function(o,j){var on=it.type==='single_choice'?a===o.i:(a||[]).indexOf(o.i)>=0;return'<button type="button" class="op'+(on?' on':'')+'" aria-pressed="'+on+'" data-o="'+esc(o.i)+'"><span class="k">'+'ABCDEFGH'.charAt(j)+'</span><span>'+md(o.t)+'</span></button>'}).join('');
+  if(it.type==='drag_order')h+='<div class="fl">'+it.options.map(function(o,i){return'<label class="r"><span>'+t('pos')+' '+(i+1)+'</span>'+sel(i,it.options,a&&a[i])+'</label>'}).join('')+'</div>';
+  if(it.type==='drag_category')h+='<div class="fl">'+it.options.map(function(o,i){return'<label class="r"><span>'+md(o)+'</span>'+sel(i,it.categories,a&&a[o])+'</label>'}).join('')+'</div>';
+  return h+'</div>'}
+function caseWire(k){var it=X.d.c.items[k];
+  [].forEach.call(M.querySelectorAll('[data-n]'),function(x){x.oninput=function(){var a=X.a.c[k]||[];a[+x.dataset.n]=x.value;X.a.c[k]=a;keep()}});
+  [].forEach.call(M.querySelectorAll('[data-s]'),function(x){x.onchange=function(){var i=+x.dataset.s,a;if(it.type==='drag_category'){a=X.a.c[k]||{};a[it.options[i]]=x.value}else{a=X.a.c[k]||[];a[i]=x.value}X.a.c[k]=a;keep()}});
+  [].forEach.call(M.querySelectorAll('[data-o]'),function(b){b.onclick=function(){var v=b.dataset.o;if(it.type==='single_choice')X.a.c[k]=v;else{var a=(X.a.c[k]||[]).slice(),p=a.indexOf(v);if(p>=0)a.splice(p,1);else{a.push(v);if(a.length>it.select)a.shift()}X.a.c[k]=a}keep();[].forEach.call(M.querySelectorAll('[data-o]'),function(c){var on=it.type==='single_choice'?X.a.c[k]===c.dataset.o:X.a.c[k].indexOf(c.dataset.o)>=0;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})}})}
+function review(){view=review;var no=[],fl=[];for(var i=0;i<total();i++){if(!has(i))no.push(i);if(X.f[i])fl.push(i)}
+  var chip=function(i){return'<button class="b sm" data-g="'+i+'" style="min-height:40px;padding:4px 12px">'+lab(i)+'</button>'};
+  show('<div class="card"><h1>'+t('fin')+'</h1>'+(no.length?'<p>'+t('left')+'</p><div class="row">'+no.map(chip).join('')+'</div>':'<p>'+t('all')+'</p>')+(fl.length?'<p>'+t('flag')+':</p><div class="row">'+fl.map(chip).join('')+'</div>':'')+'<div class="row end"><button class="b" id="bk">'+t('back')+'</button><button class="b main" id="ok">'+t('sub')+'</button></div></div>');
+  [].forEach.call(M.querySelectorAll('[data-g]'),function(b){b.onclick=function(){cur=+b.dataset.g;draw()}});document.getElementById('bk').onclick=function(){draw()};document.getElementById('ok').onclick=function(){send(false)}}
+function send(up){clearInterval(tick);view=null;wait('sending');api('submit',[X.token,X.a,X.away],function(r){if(r.error){show('<div class="card"><p class="err">'+esc(r.error)+'</p></div>');return}X.sent=true;X.r=r;X.up=up;keep();document.getElementById('clock').textContent='';result()},function(){show('<div class="card"><p class="err">'+t('net')+'</p><button class="b main" id="r">'+t('retry')+'</button></div>');document.getElementById('r').onclick=function(){send(up)}})}
+/* ---------- result ---------- */
+function result(){view=result;var r=X.r,h='<div class="card">'+(X.up?'<p><b>'+t('up')+'</b></p>':'')+'<p class="mut" style="margin:0">'+esc(r.name)+'</p><p class="mut en" style="margin:0">'+esc(r.section)+', '+t('exam')+' '+esc(r.exam)+'</p>';
+  if(r.pct===undefined){show(h+'<h1>'+t('thanks')+'</h1><p>'+t('nores')+'</p></div>');return}
+  h+='<p style="margin:.6em 0 0">'+t('score')+'</p><div class="big"><bdi dir="ltr">'+r.pct+'%</bdi></div><p><b>'+(/^Reached/.test(r.result)?t('ok1'):t('ok0'))+'</b></p><p>'+t('right')+': <b><bdi dir="ltr">'+r.right+' / '+r.of+'</bdi></b>'+(r.ct?' &nbsp; '+t('cp')+': <b><bdi dir="ltr">'+r.cp+' / '+r.ct+'</bdi></b>':'')+(X.min>=1440?'':' &nbsp; '+t('used')+': <b>'+r.used+' '+t('min')+'</b>')+'</p></div>';
+  h+='<div class="card"><h2>'+t('by')+'</h2><div class="les">'+r.les.map(function(x){var p=Math.round(100*x.r/x.n);return'<div><div class="h"><span class="en">'+esc(x.c)+' '+esc(x.t)+'</span><b><bdi dir="ltr">'+x.r+' / '+x.n+'</bdi></b></div><div class="bar"><i class="'+(p<60?'lo':'')+'" style="width:'+Math.max(3,p)+'%"></i></div></div>'}).join('')+'</div></div>';
+  if(r.q){h+='<h2 style="margin:20px 0 10px">'+t('ans')+'</h2>';X.d.q.forEach(function(q,i){var z=r.q.filter(function(y){return y.k===q.k})[0];h+='<div class="card en"><p class="mut sm" style="margin:0 0 6px">'+t('ques')+' '+(i+1)+'</p><p class="stem">'+md(q.q)+'</p>'+table(q.t)+q.o.map(function(o,k){var c=o.i===z.a?' right':o.i===z.y?' wrong':'';return'<div class="op'+c+'" style="cursor:default"><span class="k">'+'ABCD'.charAt(k)+'</span><span>'+md(o.t)+(o.i===z.a||o.i===z.y?'<br><span class="sm mut">'+md(z.w[o.i])+'</span>':'')+'</span></div>'}).join('')+(z.y===null?'<p class="sm mut">'+t('none')+'</p>':'')+'</div>'});
+    if(r.c)X.d.c.items.forEach(function(it,k){var z=r.c[k];h+='<div class="card en"><p class="mut sm" style="margin:0 0 6px">'+lab(X.d.q.length+k)+' &nbsp; '+z.p+' / 1</p><p class="stem">'+md(it.stem)+'</p><p style="margin:0"><b>'+t('correct')+':</b></p><ul style="margin:.2em 0">'+z.key.map(function(x){return'<li>'+md(x)+'</li>'}).join('')+'</ul><div class="why">'+md(z.why)+(z.not?'<br><span class="mut">'+md(z.not)+'</span>':'')+'</div></div>'})}
+  show(h)}
+setLang();(function go(){var q=new URLSearchParams(location.search);wait('load');api('boot',[{e:q.get('e')||'',k:q.get('k')||''}],function(r){BOOT=r;home()},function(){show('<div class="card"><p class="err">'+t('net')+'</p><button class="b main" id="r">'+t('retry')+'</button></div>');document.getElementById('r').onclick=go})})();
+</script>
+</body>
+</html>
