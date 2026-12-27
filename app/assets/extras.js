@@ -245,7 +245,7 @@ function sheetChrome(who,stu,wm,pw){return function(sh,run){
     sh.innerHTML=ST.HF.printHead(PART,SECT,run)+'<div class="sh-body"></div>'+ST.HF.printFoot(pw&&pw.parts||{},stu)+
       (wm?'<div class="sh-wm" aria-hidden="true"><span>START TIME · '+esc(wm)+'</span></div>':'');
     return $('.sh-body',sh)}
-  sh.innerHTML='<header class="sh-head"><div class="sh-logo lg-img"><img src="icon-192.png" alt="ST" onerror="this.parentNode.className=this.parentNode.className.replace(\' lg-img\',\'\');this.parentNode.textContent=\'ST\'"></div><div class="sh-brand"><b>START TIME</b><span>ASHRAF FATHY · CMA '+esc(PART)+' · '+esc(SECT)+'</span></div>'+
+  sh.innerHTML='<header class="sh-head"><div class="sh-logo lg-img"><img src="assets/st-mini-192.png" alt="ST" onerror="this.parentNode.className=this.parentNode.className.replace(\' lg-img\',\'\');this.parentNode.textContent=\'ST\'"></div><div class="sh-brand"><b>START TIME</b><span>ASHRAF FATHY · CMA '+esc(PART)+' · '+esc(SECT)+'</span></div>'+
     '<div class="sh-run">'+(run?'<small>'+esc(run.k)+'</small>'+esc(run.n):'')+'</div></header><div class="sh-body"></div>'+
     '<footer class="sh-foot"><span class="sh-who">'+esc(who)+'</span>'+(stu?'<span class="sh-pc">Personal copy — not for sharing</span>':'')+'<span class="pn" data-d="'+today()+'"></span></footer>'+
     (wm?'<div class="sh-wm" aria-hidden="true"><span>START TIME · '+esc(wm)+'</span></div>':'');
@@ -338,7 +338,7 @@ ST.printView=function(tidList){
     var host=el('div','sheets '+(isLand?'l':'p')+' building');app.appendChild(host);
     var P=new Pager(host,isLand,sheetChrome(who,pw.student,pw.student?(pw.name||''):'',pw)),tp={},cover=null,keys=[];
     if(multi){cover=el('div','sheet cover'+(isLand?' land':''));host.appendChild(cover);P.pages.push(cover);
-      cover.innerHTML='<div class="cv-band"><div class="cv-logo lg-img"><img src="icon-192.png" alt="ST" onerror="this.parentNode.className=this.parentNode.className.replace(\' lg-img\',\'\');this.parentNode.textContent=\'ST\'"></div><div><b>START TIME</b><span>ASHRAF FATHY</span></div></div>'+
+      cover.innerHTML='<div class="cv-band"><div class="cv-logo lg-img"><img src="assets/st-mono-white-384.png" alt="ST" onerror="this.parentNode.className=this.parentNode.className.replace(\' lg-img\',\'\');this.parentNode.textContent=\'ST\'"></div><div><b>START TIME</b><span>ASHRAF FATHY</span></div></div>'+
         '<div class="cv-main"><div class="cv-kick">CMA® '+esc(PART.toUpperCase())+' · '+esc(SECT.toUpperCase())+'</div><h1>'+esc(SECT_T)+'</h1>'+
         '<p class="cv-sub">Study handout · '+ids.length+' topics · '+esc(what.toLowerCase())+(ans?' · with answer key':'')+'</p>'+
         (pw.line?'<div class="cv-who">'+(pw.student?'Prepared for':'Printed by')+' <b>'+esc(pw.line)+'</b> · '+today()+'</div>':'')+

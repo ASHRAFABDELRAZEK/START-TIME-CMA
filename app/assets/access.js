@@ -10,7 +10,7 @@ ST.showGate=function(){
   app.innerHTML='';var smg=document.querySelector('.brand-t small');if(smg)smg.textContent='ASHRAF FATHY';   // no course named before sign-in
   /* the sign-in screen: a panel with the clock logo, and the code card beside it (under it on a phone) */
   var wrap=el('div','gw'+(msg?' gw-still':'')),hero=el('div','gw-hero'),card=el('section','gate gw-card');
-  hero.innerHTML='<img class="gw-lens" src="icon-512.png?v=3" width="240" height="240" alt="">'+
+  hero.innerHTML='<div class="gw-lens"><img src="assets/st-dial.png?v=2" width="240" height="240" alt=""><svg class="ck-hands" viewBox="0 0 512 512" aria-hidden="true"><g stroke="#F2EAD6" stroke-linecap="round"><line class="ck-h" x1="256" y1="232" x2="256" y2="140" stroke-width="8"/><line class="ck-m" x1="256" y1="232" x2="256" y2="106" stroke-width="7"/></g><circle cx="256" cy="232" r="11" fill="#F2EAD6"/><circle cx="256" cy="232" r="4.5" fill="#1C2F59"/></svg></div>'+
     '<div class="gw-kick"><b>START TIME</b><span>ASHRAF FATHY</span></div><div class="gw-sub">Study platform</div>';
   wrap.appendChild(hero);wrap.appendChild(card);
   card.innerHTML='<div class="gate-logo">ST</div><div class="kick kick-2"><b>START TIME</b><span>ASHRAF FATHY</span></div><h1>Welcome</h1>'+

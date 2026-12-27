@@ -37,6 +37,75 @@ function tw(s,px){return Math.round(String(s).length*(px||16)*0.55)}
 /* R13 sweep (15 Nov 2026): a box's second line (13.5px) is squeezed to the box width instead of running past the card edge. */
 function fitS(t,avail){t=String(t==null?'':t);if(!t.length||t.length*13.5*0.6<=avail)return '';return ' textLength="'+Math.round(avail)+'" lengthAdjust="spacingAndGlyphs"'}
 function fit(t,avail,px){if(!String(t==null?'':t).length)return '';var w=String(t).length*(px||16)*0.6;if(w<=avail)return '';if(String(t).length*14*0.6<=avail)return ' style="font-size:14px"';return ' style="font-size:14px" textLength="'+Math.round(avail)+'" lengthAdjust="spacingAndGlyphs"'}
+/* Fit to the real font (QA 11 Dec 2026: long card labels ran over their right-aligned values, card titles and captions past the edge).
+   The guesses above count characters; this pass measures the drawn text (getBBox) once the picture is on the page, after every
+   redraw and after every change of a value. In a card row the label and the value share the row: the longer one gives way —
+   a smaller font first (down to FMIN), then two lines if the rows are far enough apart, and only then a squeeze (textLength).
+   A card title, a box text or a free caption that crosses its card, box or stage edge is shrunk or moved back inside, and the
+   stage grows if something reaches below it. Lesson text is never changed. */
+var FMIN=12,GAP=8;
+function ftx(t){return t.dataset.ft!=null&&t.querySelector('tspan')?t.dataset.ft:(t.textContent||'')}
+function unfit(t){if(!t.dataset.fit)return;if(t.dataset.ft!=null&&t.querySelector('tspan'))t.textContent=t.dataset.ft;delete t.dataset.ft;delete t.dataset.fit;
+  t.style.fontSize='';t.removeAttribute('textLength');t.removeAttribute('lengthAdjust')}
+function fitText(t,avail,wrap){if(avail<=0)return;var w=t.getBBox().width;if(w<=avail+.5)return;
+  var b=parseFloat(getComputedStyle(t).fontSize)||16,f=b*avail/w;t.dataset.fit='1';
+  if(f>=FMIN){t.style.fontSize=(Math.floor(f*10)/10)+'px';return}
+  var s=ftx(t),ws=s.split(' ');
+  var cap=wrap?wrap/2.4:0;   // wrap = the row pitch: both lines (with their line height) stay inside their own row band
+  /* a squeeze of up to 15% hardly shows; more than that reads better on two lines */
+  if(f/FMIN<.85&&cap>=11&&ws.length>1){var best=null;for(var i=1;i<ws.length;i++){var a=ws.slice(0,i).join(' '),c=ws.slice(i).join(' '),m=Math.max(a.length,c.length);if(!best||m<best.m)best={a:a,c:c,m:m}}
+    var x=t.getAttribute('x'),NS='http://www.w3.org/2000/svg';t.dataset.ft=s;t.textContent='';
+    var sp=[best.a,best.c].map(function(l){var e=document.createElementNS(NS,'tspan');e.setAttribute('x',x);e.textContent=l;t.appendChild(e);return e});
+    var mx=Math.max(sp[0].getComputedTextLength(),sp[1].getComputedTextLength()),f2=Math.max(11,Math.min(b,b*avail/mx,cap)),dy=+(f2*.55).toFixed(1);
+    t.style.fontSize=(Math.floor(f2*10)/10)+'px';sp[0].setAttribute('dy',-dy);sp[1].setAttribute('dy',2*dy);
+    sp.forEach(function(e){if(e.getComputedTextLength()>avail+.5){e.setAttribute('textLength',Math.floor(avail));e.setAttribute('lengthAdjust','spacingAndGlyphs')}});return}
+  t.style.fontSize=FMIN+'px';if(t.getBBox().width>avail+.5){t.setAttribute('textLength',Math.floor(avail));t.setAttribute('lengthAdjust','spacingAndGlyphs')}}
+/* one card: its title, then each row (label at x 16, value ending at w − 14) */
+function fitCard(g){var R=g.querySelector(':scope > rect.an-card');if(!R)return;var W=+R.getAttribute('width'),I=W-30;
+  var tt=g.querySelector(':scope > text:not([data-r])');if(tt){unfit(tt);fitText(tt,W-28,false)}
+  var ls=Array.prototype.slice.call(g.querySelectorAll(':scope > text[data-r$="-l"]')),ys=ls.map(function(l){return +l.getAttribute('y')});
+  ls.forEach(function(l,i){var v=g.querySelector(':scope > text[data-r="'+l.getAttribute('data-r').slice(0,-2)+'"]');if(!v)return;unfit(l);unfit(v);
+    var step=ys.length<2?28:99;ys.forEach(function(y,j){if(j!==i)step=Math.min(step,Math.abs(y-ys[i]))});var wrap=step;
+    var lt=ftx(l).trim(),vt=ftx(v).trim(),lw=lt?l.getBBox().width:0,vw=vt?v.getBBox().width:0;
+    if(!lt){if(vt)fitText(v,W-18,false);return}
+    if(!vt){fitText(l,I,wrap);return}
+    if(lw+GAP+vw<=I)return;
+    if(vw<=I*.55)fitText(l,I-GAP-vw,wrap);
+    else if(lw<=I*.45)fitText(v,I-GAP-lw,wrap);
+    else{var la=(I-GAP)*lw/(lw+vw);fitText(l,la,wrap);fitText(v,I-GAP-la,wrap)}})}
+/* a box, pill or sheet: its texts stay 6 units inside the shape (the character guess above may have been short) */
+function fitShape(g){var sg=g.querySelector(':scope > g[class^="tn-"]');if(!sg)return;var sh=sg.querySelector(':scope > rect.an-f:first-child:not([x]):not([data-r]),:scope > path.an-sh');if(!sh)return;
+  var W=sh.tagName==='rect'?+sh.getAttribute('width'):sh.getBBox().width;
+  Array.prototype.forEach.call(sg.querySelectorAll(':scope > text'),function(t){if(t.hasAttribute('textLength')&&!t.dataset.fit)return;unfit(t);
+    if(!ftx(t).trim())return;var bb=t.getBBox();if(bb.x<3||bb.x+bb.width>W-3)fitText(t,W-12,false)})}
+function fitEl(g){if(!g)return;if(g.querySelector(':scope > rect.an-card'))fitCard(g);else fitShape(g)}
+function movedIds(spec){var o={};(function walk(l){(l||[]).forEach(function(a){if(!Array.isArray(a))return;if(a[0]==='par')walk(a[1]);else if(a[0]==='move')o[String(a[1]).split('.')[0]]=1})})(
+  [].concat.apply([],(spec&&spec.steps||[]).map(function(s){return s.do||[]})));return o}
+/* the whole picture: cards and shapes, then free captions back inside the stage, then the stage tall enough for everything.
+   hk keeps the grown height for this layout, so the stage does not change size from step to step. */
+function fitSvg(svg,spec,hk){if(!svg||!svg.getClientRects().length)return;var vb=svg.viewBox.baseVal,VW=vb.width,mv=movedIds(spec);
+  if(hk&&hk.y0!=null){svg.setAttribute('viewBox','0 '+hk.y0+' '+VW+' '+hk.h);vb=svg.viewBox.baseVal}
+  var els=Array.prototype.slice.call(svg.querySelectorAll(':scope > g.an-el'));
+  els.forEach(function(g){try{fitEl(g)}catch(x){}});   // one odd element must not leave the rest unfitted
+  var M=svg.getScreenCTM();if(!M)return;var inv=M.inverse(),p=svg.createSVGPoint();
+  function ub(el){var r=el.getBoundingClientRect();p.x=r.left;p.y=r.top;var a=p.matrixTransform(inv);p.x=r.right;p.y=r.bottom;var c=p.matrixTransform(inv);return {x0:a.x,y0:a.y,x1:c.x,y1:c.y}}
+  var top=vb.y,bot=vb.y+vb.height,H0=bot;
+  els.forEach(function(g){if(mv[g.dataset.id])return;
+    if(!g.querySelector(':scope > rect.an-card')&&!g.querySelector(':scope > g[class^="tn-"] > rect.an-f:first-child:not([x]):not([data-r])'))
+      Array.prototype.forEach.call(g.querySelectorAll('text'),function(t){if(t.closest('.an-tag'))return;
+        if(t.dataset.nx!=null){t.setAttribute('x',t.dataset.nx);delete t.dataset.nx}unfit(t);if(!(t.textContent||'').trim())return;
+        var u=ub(t),uw=u.x1-u.x0;if(!uw)return;var R0=u.x0<1,R1=u.x1>VW-1;if(!R0&&!R1)return;
+        /* the box it may take: inside the stage, and short of the nearest caption on the same line on the side it moves to */
+        var L=R0?1:Math.max(1,u.x0-(u.x1-(VW-1))),R=R0?Math.min(VW-1,u.x1+(1-u.x0)):VW-1;
+        Array.prototype.forEach.call(svg.querySelectorAll('text'),function(o){if(o===t||!(o.textContent||'').trim())return;var v=ub(o);
+          if(Math.min(v.y1,u.y1)-Math.max(v.y0,u.y0)<2)return;var c=(v.x0+v.x1)/2;
+          if(R1&&c<u.x0&&v.x1+6>L)L=Math.min(u.x0,v.x1+6);if(R0&&c>u.x1&&v.x0-6<R)R=Math.max(u.x1,v.x0-6)});
+        var k=t.getBBox().width/uw;t.dataset.nx=t.getAttribute('x')||'0';
+        if(R-L<uw-.5){t.setAttribute('textLength',Math.floor((R-L)*k));t.setAttribute('lengthAdjust','spacingAndGlyphs');t.dataset.fit='1';u=ub(t)}
+        t.setAttribute('x',(+t.dataset.nx+(R0?L-u.x0:R-u.x1)*k).toFixed(1))});
+    var u=ub(g);if(u.x1>u.x0){top=Math.min(top,u.y0);bot=Math.max(bot,u.y1)}});
+  var y0=top<vb.y-2?Math.floor(top-2):vb.y,h=(bot>H0+2?Math.ceil(bot+4):H0)-y0;   // 2 units of slack: a stroke or a corner a hair outside is not cut text
+  if(y0<vb.y||h>vb.height+.5){if(h>H0*1.6)return;svg.setAttribute('viewBox','0 '+y0+' '+VW+' '+h);if(hk){hk.y0=y0;hk.h=h}}}
 
 /* ---------- the cast: simple shapes drawn around (0,0), about 64 units tall ---------- */
 var CAST={
@@ -219,10 +288,10 @@ function act(st,a){a=a.map(function(v,i){return i?lv(st,v):v});var k=a[0],f;swit
   var tt=tk.querySelector('text');tt.textContent=a[3];var bw=Math.max(70,tw(a[3],17)+28);tk.querySelector('rect').setAttribute('width',bw);tk.querySelector('rect').setAttribute('x',-bw/2);
   if(!st.anim)return;tk.style.opacity=1;
   return tween(st,850,function(p){var x=A[0]+(B[0]-A[0])*p,y=A[1]+(B[1]-A[1])*p-Math.sin(p*Math.PI)*Math.min(70,20+Math.abs(B[0]-A[0])*.15);tk.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+')')}).then(function(){tk.style.opacity=0});
- case 'set':f=find(st.root,a[1]);if(!f||!f.el)return;f.el.textContent=a[2];if(a[3]!==null)setHl(f,a[3]||'key',a[3]!==false);
+ case 'set':f=find(st.root,a[1]);if(!f||!f.el)return;f.el.textContent=a[2];if(a[3]!==null)setHl(f,a[3]||'key',a[3]!==false);if(st.fit)fitEl(f.g);
   if(st.anim){f.el.classList.remove('an-pop');void f.el.getBBox();f.el.classList.add('an-pop')}return;
  case 'text':f=find(st.root,a[1]);if(f&&f.el){f.el.textContent=a[2];var bx=f.g.querySelector('rect.an-f,rect.an-card');if(bx&&f.el.getAttribute('text-anchor')==='middle'){var av=+bx.getAttribute('width')-28,fs=fit(a[2],av);f.el.removeAttribute('style');f.el.removeAttribute('textLength');f.el.removeAttribute('lengthAdjust');
-   if(fs){var m1=/textLength="(\d+)"/.exec(fs);f.el.style.fontSize='14px';if(m1){f.el.setAttribute('textLength',m1[1]);f.el.setAttribute('lengthAdjust','spacingAndGlyphs')}}}}return;
+   if(fs){var m1=/textLength="(\d+)"/.exec(fs);f.el.style.fontSize='14px';if(m1){f.el.setAttribute('textLength',m1[1]);f.el.setAttribute('lengthAdjust','spacingAndGlyphs')}}}if(st.fit)fitEl(f.g)}return;
  case 'hl':f=find(st.root,a[1]);if(f)setHl(f,a[2]||'key',true);return;
  case 'unhl':f=find(st.root,a[1]);if(f)setHl(f,'neu',false);return;
  case 'draw':f=find(st.root,a[1]);if(!f)return;var pa=f.g.querySelector('[data-r="p"]');if(!pa)return;return tween(st,700,function(p){pa.setAttribute('stroke-dashoffset',(1-p).toFixed(3))});
@@ -239,7 +308,7 @@ function act(st,a){a=a.map(function(v,i){return i?lv(st,v):v});var k=a[0],f;swit
   return tween(st,400,function(q){ul.forEach(function(g){g.style.opacity=(+g.dataset.op*(.18+.82*q)).toFixed(3)})}).then(done);
  /* count a number from one value to another: ['count','id.part',from,to,{pre,suf,d,paren}] */
  case 'count':f=find(st.root,a[1]);if(!f||!f.el)return;var c0=+a[2],c1=+a[3],fm=a[4]||{},nf=function(v){var n=Math.abs(v),t=n.toFixed(fm.d||0).replace(/\B(?=(\d{3})+(?!\d))/g,',');return (v<0?(fm.paren?'(':'−'):'')+(fm.pre||'')+t+(fm.suf||'')+(v<0&&fm.paren?')':'')};
-  return tween(st,a[5]||1100,function(q){f.el.textContent=nf(c0+(c1-c0)*q)});
+  return tween(st,a[5]||1100,function(q){f.el.textContent=nf(c0+(c1-c0)*q)}).then(function(){if(st.fit)fitEl(f.g)});
  /* grow a bar to a new value: ['grow',id,value,label] */
  case 'grow':f=find(st.root,a[1]);if(!f)return;var rr=f.g.querySelector('[data-r="r"]'),vt=f.g.querySelector('[data-r="v"]'),HH=+rr.getAttribute('data-hh'),VM=+rr.getAttribute('data-vmax'),h0=+rr.getAttribute('height'),h1=Math.max(0,Math.round(HH*a[2]/VM));if(a[3]!=null)vt.textContent=a[3];
   return tween(st,a[4]||900,function(q){var hq=h0+(h1-h0)*q;rr.setAttribute('height',hq.toFixed(1));rr.setAttribute('y',(-hq).toFixed(1));vt.setAttribute('y',(-hq-14).toFixed(1))});
@@ -313,7 +382,8 @@ function mount(fig){if(fig.dataset.on)return;var spec=REG[fig.dataset.anm];if(!s
   ctl.querySelector('.anm-lv').onchange=function(){var n=+this.value;store(LVK,String(n));st.spd=LV[n];   // every drawing on the page takes the new speed
     Array.prototype.forEach.call(document.querySelectorAll('.anm-lv'),function(x){x.value=String(n)});document.dispatchEvent(new CustomEvent('anm-speed',{detail:n}))};
   document.addEventListener('anm-speed',function(e){st.spd=LV[e.detail]||1});
-  function render(k){if(st.asking){var fa=st.asking;st.asking=null;}var nar=fig.clientWidth>0&&fig.clientWidth<NAR;st.narrow=nar;var o=svgOf(spec,nar,st.fid);stage.innerHTML=o.svg;st.root=stage;st.P=o.P;runSteps(st,k);st.step=k;cap(k,false)}
+  function render(k){if(st.asking){var fa=st.asking;st.asking=null;}var nar=fig.clientWidth>0&&fig.clientWidth<NAR;st.narrow=nar;var o=svgOf(spec,nar,st.fid);stage.innerHTML=o.svg;st.root=stage;st.P=o.P;st.fit=false;runSteps(st,k);
+    st.hk=st.hk||{};st.hk[nar]=st.hk[nar]||{};try{fitSvg(stage.querySelector('svg'),spec,st.hk[nar])}catch(x){}st.fit=true;st.step=k;cap(k,false)}
   function cap(k,fade){var t=spec.steps[k].cap||'';ctl.querySelector('.anm-n').textContent=(k)+' / '+N;
     t=lv(st,t);if(!fade||!st.anim){tx.textContent=t;tx.style.opacity=1;return}tx.style.opacity=0;setTimeout(function(){tx.textContent=t;tx.style.opacity=1},170)}
   function ppUI(){var b=ctl.querySelector('.anm-pp');b.querySelector('.anm-ppi').innerHTML=st.playing?IC.pause:(st.step>=N?IC.again:IC.play);
@@ -345,7 +415,7 @@ function mount(fig){if(fig.dataset.on)return;var spec=REG[fig.dataset.anm];if(!s
   var first=!seen(spec.id)&&motionOK(),tries=0;
   /* the slide is built before it is put on the page: wait until the figure has a width, so phones get their own layout */
   (function begin(){if(!fig.clientWidth&&tries++<40){requestAnimationFrame(begin);return}
-  if(first){render(0);ppUI();
+  if(first){render(N);render(0);ppUI();
     var startIt=function(){if(!fig.isConnected||st.started)return;st.started=true;auto()};
     /* it starts when the drawing is really in view: between the top bar and the Previous / Next bar, not under them (owner 20 Oct 02:33) */
     if('IntersectionObserver' in window){var ed=freeZone(),io=new IntersectionObserver(function(en){en.forEach(function(x){var e=freeZone(),want=Math.min(x.boundingClientRect.height,e.bot-e.top)*.85;
@@ -362,6 +432,16 @@ function freeZone(){var t=document.querySelector('.top'),n=document.querySelecto
 function inView(el){try{var q=el.getBoundingClientRect(),e=freeZone();if(q.top>=e.top+4&&q.bottom<=e.bot-4)return;
   var y=q.height<=e.bot-e.top-16?q.top-e.top-8-Math.max(0,(e.bot-e.top-q.height)/2-8):q.top-e.top-8;
   window.scrollBy({top:y,behavior:motionOK()?'smooth':'auto'})}catch(x){}}
+/* a picture that is not played (print and PDF pages take the finished picture as it is): the same fit once it is on the page */
+var fq=0,fr=0;
+function fitStatic(){var miss=0;Array.prototype.forEach.call(document.querySelectorAll('figure.anm:not([data-on]) .anm-stage > svg:not([data-fitd])'),function(s){
+  if(!s.getClientRects().length){miss++;return}var fg=s.closest('figure.anm');try{fitSvg(s,REG[fg.dataset.anm],null);s.setAttribute('data-fitd','1')}catch(x){}});
+  if(miss&&fr++<10)setTimeout(fitStatic,600);else if(!miss)fr=0}
+function fitSoon(){if(fq)return;fq=requestAnimationFrame(function(){fq=0;fitStatic()})}
+if(window.MutationObserver)new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var a=ms[i].addedNodes;for(var j=0;j<a.length;j++){var n=a[j];
+  if(n.nodeType===1&&(n.matches('figure.anm')||n.querySelector('figure.anm'))){fitSoon();return}}}}).observe(document.documentElement,{childList:true,subtree:true});
+window.addEventListener('beforeprint',fitStatic);
+A.fit=fitSvg;
 A.mount=mount;
 A.mountAll=function(root){Array.prototype.forEach.call((root||document).querySelectorAll('figure.anm:not([data-on])'),mount)};
 /* in the deck: start the players of the slide just drawn */
