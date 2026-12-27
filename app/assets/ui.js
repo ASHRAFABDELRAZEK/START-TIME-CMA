@@ -20,6 +20,8 @@ var IC={
  lang:SVG('<path d="M4 5h7"/><path d="M9 3v2c0 4.4-2.2 8-5 8"/><path d="M5 9c0 2.1 2.9 3.9 6.7 4"/><path d="M12 20l4-9 4 9"/><path d="M19.1 18h-6.2"/>'),
  more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/></svg>',
  screen:SVG('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
+ expand:SVG('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>'),
+ shrink:SVG('<path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4"/>'),
  focus:SVG('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2.5"/>')
 };
 /* [id, label, hint, icon]. 'translate' shows a T (owner 26 Oct 2026); what it does is chosen in Settings → Translate. */
@@ -66,6 +68,35 @@ function focusOn(){return sv(FK)==='1'}
 /* focus mode hides the top bar on a lesson slide only: everywhere else (dashboard, course home, question bank) the bar comes back,
    so the Study / Practice switch, Home and Settings are always reachable (owner 23 Nov 2026: focus mode left on, no way back to Study) */
 function applyFocus(){document.body.classList.toggle('ui-focus',focusOn()&&/^#\/t\//.test(location.hash||''))}
+/* full page: the slide fills the screen edge to edge, like a page of a PDF (owner 27 Dec 2026). The bar at the bottom slides away while
+   reading down and comes back on scrolling up, at the end of the slide, or with a tap on the page. It also asks the browser for full screen
+   where that exists (an iPhone has none: there the slide fills the browser window). Leaving the lesson ends it, so nobody gets stuck in it. */
+var RD=false,rdY=0,rdT=0;
+function onSlide(){return /^#\/t\//.test(location.hash||'')}
+function readBar(show){document.body.classList.toggle('ui-bar-off',!show)}
+function readFit(){var b=document.body,sec=$('.deck .slide');if(!RD||!sec)return;
+  var uz=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uz'))||1,land=b.classList.contains('land-on');
+  /* a laptop page is fitted to the width: the text keeps its comfortable line, and grows with the screen */
+  var z=land||window.innerWidth<700?1:Math.max(1,Math.min(1.8,window.innerWidth/uz/1000));
+  b.style.setProperty('--rz',z.toFixed(3));b.style.setProperty('--rh',Math.floor(window.innerHeight/uz/z)+'px')}
+function readOn(on){on=!!on&&onSlide();if(on===RD){readFit();return}
+  RD=on;document.body.classList.toggle('ui-read',on);readBar(true);rdY=window.scrollY;
+  var de=document.documentElement;
+  try{if(on&&!document.fullscreenElement&&de.requestFullscreen){var q=de.requestFullscreen();if(q&&q.catch)q.catch(function(){})}
+    else if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}
+  $$('.ui-rd').forEach(paintRd);readFit();window.dispatchEvent(new Event('resize'))}
+function paintRd(b){b.innerHTML=RD?IC.shrink:IC.expand;b.title=RD?'Leave full page (Esc)':'Full page: the slide fills the screen';b.setAttribute('aria-label',RD?'Leave full page':'Full page');b.setAttribute('aria-pressed',RD?'true':'false')}
+ST.reading=function(){return RD};
+window.addEventListener('scroll',function(){if(!RD)return;var y=window.scrollY,end=y+window.innerHeight>=document.documentElement.scrollHeight-24;
+  if(end||y<8||y<rdY-6||$('.tts-bar.playing,.tts-bar.paused'))readBar(true);else if(y>rdY+6&&Date.now()-rdT>400)readBar(false);rdY=y},{passive:true});
+document.addEventListener('click',function(e){if(!RD||e.defaultPrevented)return;var t=e.target;
+  if(!t.closest||!t.closest('.slide')||t.closest('a,button,input,select,textarea,label,summary,.opt,.anm,.tts-on,[role="button"],[tabindex="0"]'))return;
+  if(String(window.getSelection&&window.getSelection()||'')||$('.tts-bar.playing,.tts-bar.paused'))return;
+  rdT=Date.now();readBar(document.body.classList.contains('ui-bar-off'))});
+document.addEventListener('fullscreenchange',function(){if(RD&&!document.fullscreenElement)readOn(false)});
+document.addEventListener('keydown',function(e){if(RD&&e.key==='Escape'&&!menu)readOn(false)});
+window.addEventListener('resize',readFit);
+window.addEventListener('hashchange',function(){if(RD&&!onSlide())readOn(false)});
 window.addEventListener('hashchange',applyFocus);
 
 /* ---------- the slide's tool row ---------- */
@@ -130,6 +161,7 @@ function build(d){
     else{if(hide)o.classList.add('ui-hide');if(p==='menu')items.push([id,o])}});
   var mb=el('button','ib ui-more',IC.more);mb.type='button';mb.title='More tools';mb.setAttribute('aria-label','More tools');mb.setAttribute('aria-haspopup','menu');mb.setAttribute('aria-expanded','false');
   mb.onclick=function(e){e.stopPropagation();if(menu&&menuFor===mb){closeMenu();return}openMenu(mb,items,d)};
+  var rb=el('button','ib ui-rd');rb.type='button';paintRd(rb);rb.onclick=function(e){e.stopPropagation();readOn(!RD)};if(!exq)row.appendChild(rb);
   row.appendChild(mb);meta.appendChild(row);sec.classList.add('ui-man');
   bottom(d,sec,row,items,mb);
   /* keep the proxies in step with the originals (Listen playing, the translation open, the answer shown) */
@@ -150,6 +182,7 @@ function openMenu(btn,items,d){closeMenu();menuFor=btn;btn.setAttribute('aria-ex
     if(it[0]==='view'){var l=document.body.classList.contains('land-on');lab=l?'Portrait view':'Landscape view';hint=l?'For reading (L)':'For presenting on a wide screen (L)'}
     add(x[3],lab,hint,function(){o.click()})});
   if(items.length)m.appendChild(el('div','s-msep'));
+  var rdB=d&&$('.ui-rd',d);if(rdB&&rdB.offsetParent===null)add(RD?IC.shrink:IC.expand,RD?'Leave full page':'Full page',RD?'Back to the normal view':'The slide fills the screen',function(){readOn(!RD)});   // no room for its button: a practice set on a phone
   add(IC.focus,focusOn()?'Show the top bar':'Focus mode',focusOn()?'Bring back the header':'Hide the top bar; only the slide stays',function(){sv(FK,focusOn()?null:'1');applyFocus()});
   if(ST.settings)add(IC.screen,'Your screen…',custom()?'Choose which tools sit on the slide':'Appearance and settings',function(){ST.settings('ui')});
   document.body.appendChild(m);menu=m;
@@ -162,7 +195,7 @@ document.addEventListener('keydown',function(e){if(!menu)return;if(e.key==='Esca
 window.addEventListener('hashchange',closeMenu);window.addEventListener('resize',closeMenu);window.addEventListener('scroll',function(){if(menu)closeMenu()},{passive:true});
 
 var prevDone=ST.deckDone;
-ST.deckDone=function(d,t,s,idx){if(prevDone)prevDone.apply(this,arguments);closeMenu();build(d)};
+ST.deckDone=function(d,t,s,idx){if(prevDone)prevDone.apply(this,arguments);closeMenu();build(d);if(RD){readBar(true);rdY=0;requestAnimationFrame(readFit)}};
 
 /* ---------- Settings → Your screen ---------- */
 ST.uiSettings=function(){

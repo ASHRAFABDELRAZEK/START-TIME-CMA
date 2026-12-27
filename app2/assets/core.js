@@ -789,7 +789,7 @@ var LMK='st-landmode',LSTY=[['fit','viewFit','One screen'],['split','viewSplit',
 function landStyles(){return LSTY.filter(function(x){return ST.can(x[1])}).map(function(x){return x[0]})}
 function landMode(){var a=landStyles(),v='';try{v=localStorage.getItem(LMK)||''}catch(e){}if(a.indexOf(v)<0)v=a[0]||'';return v}
 ST.landStyles=landStyles;ST.landMode=landMode;ST.LSTY=LSTY;
-function orient(){if(window.innerWidth<700||!landStyles().length)return 'p';var v=orientPref();return v||(document.fullscreenElement?'l':'p')}
+function orient(){if(window.innerWidth<700||!landStyles().length)return 'p';var v=orientPref();return v||(document.fullscreenElement&&!(ST.reading&&ST.reading())?'l':'p')}
 function setOrient(o){try{localStorage.setItem(ORK,o)}catch(e){}if(cur.t&&/^#\/t\//.test(location.hash))deck(cur.t.id,cur.i)}
 var VIS1='.anm,.scene,figure,.fig,svg.dg',VIS2='.tw,.tiles,.quad,.months',VIS3='.call,.qc';   // beside the text: the picture; with no picture, the table or tiles; with neither, the callouts and the quick check
 function landLayout(body){var kids=[].slice.call(body.children),pick=function(q){return kids.filter(function(c){return c.matches&&c.matches(q)})},vis=pick(VIS1);if(!vis.length)vis=pick(VIS2);if(!vis.length)vis=pick(VIS3);if(vis.length===kids.length)return;

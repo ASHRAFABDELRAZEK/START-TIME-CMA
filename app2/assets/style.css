@@ -1680,6 +1680,24 @@ table.gl-print.gl-m th:nth-child(1){width:19%}table.gl-print.gl-m th:nth-child(2
 .s-msep{height:1px;background:var(--line);margin:5px 8px}
 body.ui-focus #top,body.ui-focus .foot{display:none}
 body.ui-focus main{padding-top:10px}
+/* full page (ui.js readOn): the slide is the page, edge to edge; the bottom bar floats over it and slides away while reading */
+body.ui-read #top,body.ui-read .foot,body.ui-read .deck:not(.exq):not(.mixq) .dk-top{display:none}
+body.ui-read{background:var(--card)}
+body.ui-read main,body.ui-read.land-on main{max-width:none;padding:0;min-height:0}
+body.ui-read .deck{gap:0}
+body.ui-read .prog{position:fixed;top:0;left:0;right:0;z-index:30;height:3px;border-radius:0}
+body.ui-read .deck .slide{border:0;border-radius:0;box-shadow:none;zoom:var(--rz,1);min-height:var(--rh,100vh);padding:calc(22px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 96px max(18px,env(safe-area-inset-left))}
+body.ui-read .deck:not(.land) .slide>*{max-width:940px;margin-left:auto;margin-right:auto}
+body.ui-read .dk-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));background:var(--card);transition:transform .22s ease}
+body.ui-read.ui-bar-off .dk-nav:not(:focus-within){transform:translateY(105%)}
+@media (prefers-reduced-motion:reduce){body.ui-read .dk-nav{transition:none}}
+/* a phone's bar has room for two tools: with a third one, or with End, Full page is under the three dots */
+@media (max-width:520px){.dk-nav.has-end .ui-rd{display:none}}
+@media (max-width:430px){.dk-nav .ui-rd:not(:first-child){display:none}}
+@media (max-width:340px){.dk-nav .ui-rd{display:none}}
+body.ui-read .deck.mixq .dk-top,body.ui-read .deck.exq .dk-top{padding:12px 14px 6px;background:var(--card)}
+body.ui-read .deck .rv-bar{margin:8px 12px 0}
+@media (max-width:560px){.dk-nav.nv.has-end .nv-c .btn.nv-ar svg{display:block}}   /* the arrows of a practice set had lost their icon on a phone */
 /* Settings → Your screen */
 .ui-pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:8px 0 12px}
 .ui-pre button{text-align:start;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--card);cursor:pointer;font:inherit;color:var(--ink);min-height:44px}
