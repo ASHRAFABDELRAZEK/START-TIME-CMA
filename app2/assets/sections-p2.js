@@ -5,7 +5,7 @@
    Loaded after config.js and los-p2.js, before core.js (tools/dev/p2-preview.html until the platform decision for Part 2). */
 (function(){
 var ST=window.ST=window.ST||{};
-ST.ENC={"p2a":"4754af4f7f","p2b":"3cef59e800","p2c":"908db49a82","p2d":"3eb018abf9","p2e":"edc39d010d","p2f":"0605f3f220"};
+ST.ENC={"p2a":"2bc510590d","p2b":"2a7abd312a","p2c":"71b9ed52ba","p2d":"3eb018abf9","p2e":"645d706d5b","p2f":"0605f3f220"};
 ST.PART=2;
 ST.SECTIONS=[
  {k:'A',deck:'p2a',section:'Section A',title:'Financial Statement Analysis',weight:20,
