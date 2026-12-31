@@ -34,7 +34,8 @@ function post(body,n){
         throw new Error(navigator.onLine===false?'No internet connection. Check it and try again.':'No answer from the sheet. Check the internet and try again in a moment.')});
 }
 function onDeck(){return /^#\/t\//.test(location.hash)}
-function refresh(){if(!onDeck()&&ST.route)ST.route()}
+function refresh(){var m=document.getElementById('modal');if(m&&!m.hidden)return;   // an open window (Settings…) is never closed by a background save; the page is drawn again on the next visit
+  if(!onDeck()&&ST.route)ST.route()}
 function lockOut(msg){ST.setSession(null);ST.progress.replace(ST.progress.blank());try{sessionStorage.setItem('st-gate-msg',msg||'')}catch(e){}location.reload()}
 function syncNow(){
   var a=acct();if(!enabled()||!a)return Promise.resolve();
