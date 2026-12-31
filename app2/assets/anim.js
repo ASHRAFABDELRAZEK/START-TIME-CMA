@@ -294,7 +294,7 @@ function act(st,a){a=a.map(function(v,i){return i?lv(st,v):v});var k=a[0],f;swit
    if(fs){var m1=/textLength="(\d+)"/.exec(fs);f.el.style.fontSize='14px';if(m1){f.el.setAttribute('textLength',m1[1]);f.el.setAttribute('lengthAdjust','spacingAndGlyphs')}}}if(st.fit)fitEl(f.g)}return;
  case 'hl':f=find(st.root,a[1]);if(f)setHl(f,a[2]||'key',true);return;
  case 'unhl':f=find(st.root,a[1]);if(f)setHl(f,'neu',false);return;
- case 'draw':f=find(st.root,a[1]);if(!f)return;var pa=f.g.querySelector('[data-r="p"]');if(!pa)return;return tween(st,700,function(p){pa.setAttribute('stroke-dashoffset',(1-p).toFixed(3))});
+ case 'draw':f=find(st.root,a[1]);if(!f)return;f.g.style.opacity=1;var pa=f.g.querySelector('[data-r="p"]');if(!pa)return;return tween(st,700,function(p){pa.setAttribute('stroke-dashoffset',(1-p).toFixed(3))});
  case 'pulse':f=find(st.root,a[1]);if(!f||!st.anim)return;f.g.classList.remove('an-pulse');void f.g.getBBox();f.g.classList.add('an-pulse');return tween(st,600,function(){});
  /* pop: appear with a small bounce (the opening scenes); calm scenes use show */
  case 'pop':f=find(st.root,a[1]);if(!f)return;var gp=f.g,px=+(gp.dataset.cx||gp.dataset.x),py=+(gp.dataset.cy||gp.dataset.y);
