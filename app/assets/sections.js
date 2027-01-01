@@ -4,7 +4,7 @@
    A section with no topic files yet shows as "coming soon". Loaded after config.js and los.js, before core.js. */
 (function(){
 var ST=window.ST=window.ST||{};
-ST.ENC={"p1a":"8f410813f5","p1b":"d4340f12c3","p1c":"f105cf1832","p1d":"926c0533b2","p1e":"1d952ceaf0","p1f":"d07fb2e277","p1x":"3bcc6c9b61"};
+ST.ENC={"p1a":"cdf26cf8a1","p1b":"f1f7de3f50","p1c":"9792aa20fa","p1d":"02040d8316","p1e":"3fce1d9524","p1f":"203be7c555","p1x":"3bcc6c9b61"};
 ST.SECTIONS=[
  {k:'A',deck:'p1a',section:'Section A',title:'External Financial Reporting Decisions',weight:15,
   blurb:'Every LOS in Section A, explained in order: a short story about a company that fits each idea, pictures that move when movement helps, and exam-style practice.',
